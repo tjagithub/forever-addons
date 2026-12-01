@@ -1,0 +1,17 @@
+{
+  "name": "@addons/hello-forever",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@forever/kit": "workspace:*"
+  },
+  "wow": {
+    "name": "HelloForever",
+    "title": "Hello Forever",
+    "notes": "Fluent kit example: a draggable player health bar",
+    "savedVariables": [
+      "HelloForeverDB"
+    ]
+  }
+}

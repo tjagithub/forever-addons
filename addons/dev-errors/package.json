@@ -1,0 +1,17 @@
+{
+  "name": "@addons/dev-errors",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@forever/kit": "workspace:*"
+  },
+  "wow": {
+    "name": "!DevErrors",
+    "title": "Dev Errors",
+    "notes": "Saves Lua errors and blocked actions to SavedVariables for reading outside the game.",
+    "savedVariables": [
+      "DevErrorsDB"
+    ]
+  }
+}

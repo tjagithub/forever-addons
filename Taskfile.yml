@@ -1,0 +1,40 @@
+version: "3"
+
+vars:
+  CLI: bun packages/build/src/cli.ts
+  TSC: node_modules/.bin/tsc
+  WOW_ADDONS: '{{.WOW_ADDONS | default "/Volumes/dock/Games/Blizzard/World of Warcraft/_forever_/Interface/AddOns"}}'
+
+tasks:
+  types:
+    desc: Regenerate WoW API types from Blizzard's docs and Ketho's BlizzardInterfaceResources (~/lib)
+    cmds: [bun packages/types/scripts/generate.ts, bun packages/types/scripts/resources.ts]
+
+  check:
+    desc: Typecheck addons, the kit and its tests, and the build tooling
+    cmds:
+      - "{{.TSC}} -p tsconfig.json"
+      - "{{.TSC}} -p packages/kit/tsconfig.json"
+      - "{{.TSC}} -p packages/build/tsconfig.json"
+
+  test:
+    desc: Compile *.test.ts to Lua and run them against the mock client under LuaJIT
+    cmds: ["{{.CLI}} test {{.CLI_ARGS}}"]
+
+  build:
+    desc: Build addons into dist/<Name>/ (all, or the dirs given after --)
+    cmds: ["{{.CLI}} build {{.CLI_ARGS}}"]
+
+  link:
+    desc: Symlink built addons into the game's AddOns folder
+    deps: [build]
+    env: { FOREVER_ADDONS_DIR: "{{.WOW_ADDONS}}" }
+    cmds: ["{{.CLI}} link {{.CLI_ARGS}}"]
+
+  dev:
+    desc: Rebuild on save; /reload in game to pick up changes
+    cmds: ["{{.CLI}} watch {{.CLI_ARGS}}"]
+
+  new:
+    desc: "Scaffold an addon: task new -- MyAddon"
+    cmds: ["{{.CLI}} new {{.CLI_ARGS}}"]

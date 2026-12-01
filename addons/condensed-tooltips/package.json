@@ -1,0 +1,25 @@
+{
+  "name": "@addons/condensed-tooltips",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@forever/kit": "workspace:*"
+  },
+  "wow": {
+    "name": "CondensedTooltips",
+    "title": "Condensed Tooltips",
+    "notes": "Packs quality, bind, unique and slot lines into icons on the item name line.",
+    "savedVariables": [
+      "CondensedTooltipsDB"
+    ],
+    "optionalDependencies": [
+      "Auctionator",
+      "AllTheThings",
+      "Questie",
+      "GatherMate2",
+      "GearQuestForever",
+      "GearQuestForever_ItemStats"
+    ]
+  }
+}

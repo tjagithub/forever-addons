@@ -1,0 +1,46 @@
+# Forever addons
+
+TypeScript addons for World of Warcraft: Forever (1.60.1, `## Interface: 16001`), compiled to one Lua file per addon.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `packages/types` | WoW API types generated from Blizzard's docs, plus hand-written core (`core.d.ts`) |
+| `packages/kit` | Fluent library: `events`, `ui`, `slash`, `store`, `combat`, `secret` (import `@forever/kit/<section>`) |
+| `packages/build` | `forever` CLI: compile, tree-shake, TOC, link, watch, scaffold |
+| `packages/testing` | LuaJIT mock client and a tiny test runner |
+| `addons/*` | One addon per folder; `package.json` `wow` block drives the TOC |
+
+## Commands
+
+```sh
+bun install
+task new -- MyAddon   # scaffold addons/my-addon
+task dev              # rebuild on save, then /reload in game
+task build            # dist/<Name>/<Name>.toc + <Name>.lua
+task link             # symlink dist/<Name> into _forever_/Interface/AddOns
+task test             # *.test.ts -> Lua, run under LuaJIT against the mock
+task check            # typecheck everything
+task types            # regenerate API types after a game patch (git pull ~/lib/Gethe/wow-ui-source@forever first)
+```
+
+## Build pipeline
+
+1. TypeScript type-checks the addon against the generated API.
+2. Rolldown bundles the same sources only to learn which exports are used.
+3. A TypeScript transformer drops unused declarations, keeping types intact for TSTL.
+4. TSTL bundles the rest into one Lua 5.1 file; unreachable modules are pruned and every `require` is verified.
+
+## Secret values
+
+Combat data that Blizzard hides is typed `MaybeSecret<T>`. Comparing or doing math on it fails to compile.
+Pass it to widgets that accept secrets (`StatusBar:SetValue`, `FontString:SetText`), or narrow it with `issecretvalue()` or `readable()` from `@forever/kit/secret`.
+
+## Writing lean Lua through TypeScript
+
+- Callbacks the game calls need `this: void` in their type, or TSTL adds a `self` parameter.
+- Hot paths: use `for (const i of $range(1, n))` for numeric loops. Avoid array spread, `forEach`, `map` and string methods, which pull in TSTL runtime helpers.
+- Use Lua's `string.*`/`table.*` (typed by `lua-types`) instead of JS string methods.
+- Keep module top levels free of side effects, so unused modules drop out.
+- TypeScript is pinned to 6.0.2: TSTL needs the JS compiler API, which TypeScript 7 removed.

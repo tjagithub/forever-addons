@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": [
+    "src",
+    "test",
+    "../../packages/types/*.d.ts",
+    "../../packages/types/generated",
+    "../testing/src",
+    "../testing/harness.d.ts"
+  ]
+}
