@@ -7,7 +7,7 @@ TypeScript addons for World of Warcraft: Forever (1.60.1, `## Interface: 16001`)
 | Path | What |
 |---|---|
 | `packages/types` | WoW API types generated from Blizzard's docs, plus hand-written core (`core.d.ts`) |
-| `packages/kit` | Fluent library: `events`, `ui`, `slash`, `store`, `combat`, `secret` (import `@forever/kit/<section>`) |
+| `packages/kit` | Fluent library: `events`, `ui`, `slash`, `store`, `combat`, `secret`, `map` (import `@forever/kit/<section>`) |
 | `packages/build` | `forever` CLI: compile, tree-shake, TOC, link, watch, scaffold |
 | `packages/testing` | LuaJIT mock client and a tiny test runner |
 | `addons/*` | One addon per folder; `package.json` `wow` block drives the TOC |
@@ -36,6 +36,17 @@ task types            # regenerate API types after a game patch (git pull ~/lib/
 
 Combat data that Blizzard hides is typed `MaybeSecret<T>`. Comparing or doing math on it fails to compile.
 Pass it to widgets that accept secrets (`StatusBar:SetValue`, `FontString:SetText`), or narrow it with `issecretvalue()` or `readable()` from `@forever/kit/secret`.
+
+## Map positions
+
+`@forever/kit/map` converts between world points (instance id, yards north and west, as `UnitPosition` gives them) and map points (uiMapID, u and v from 0 to 1).
+It covers what Forever does differently: continents use the Classic uiMapIDs (Eastern Kingdoms 1415, Kalimdor 1414), and `C_Map.GetMapPosFromWorldPos` gives nothing usable, so `worldToMap` places the continent map from its zones instead.
+It also wraps the game's user waypoint (`setWaypoint`, `getWaypoint`, `clearWaypoint`). Functions return Lua multiple values, with undefined first when there is no answer.
+
+## World Relief data
+
+World Relief's `src/*-data.ts` files are generated from game files and are not committed.
+Extract the inputs each `addons/world-relief/tools/*.ts` header lists, then run `bun run --cwd addons/world-relief data <extract dir> <OpenMap addon dir>`.
 
 ## Writing lean Lua through TypeScript
 

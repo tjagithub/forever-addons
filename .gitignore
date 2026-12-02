@@ -3,3 +3,5 @@ dist/
 .task/
 spike/
 cache/
+# Generated from game files by addons/world-relief/tools/data.ts.
+addons/world-relief/src/*-data.ts

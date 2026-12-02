@@ -27,6 +27,13 @@
         "@forever/kit": "workspace:*",
       },
     },
+    "addons/feral-assist": {
+      "name": "@addons/feral-assist",
+      "version": "0.1.0",
+      "dependencies": {
+        "@forever/kit": "workspace:*",
+      },
+    },
     "addons/hello-forever": {
       "name": "@addons/hello-forever",
       "version": "0.1.0",
@@ -36,6 +43,13 @@
     },
     "addons/quest-xp": {
       "name": "@addons/quest-xp",
+      "version": "0.1.0",
+      "dependencies": {
+        "@forever/kit": "workspace:*",
+      },
+    },
+    "addons/rotation-probe": {
+      "name": "@addons/rotation-probe",
       "version": "0.1.0",
       "dependencies": {
         "@forever/kit": "workspace:*",
@@ -69,9 +83,13 @@
 
     "@addons/dev-errors": ["@addons/dev-errors@workspace:addons/dev-errors"],
 
+    "@addons/feral-assist": ["@addons/feral-assist@workspace:addons/feral-assist"],
+
     "@addons/hello-forever": ["@addons/hello-forever@workspace:addons/hello-forever"],
 
     "@addons/quest-xp": ["@addons/quest-xp@workspace:addons/quest-xp"],
+
+    "@addons/rotation-probe": ["@addons/rotation-probe@workspace:addons/rotation-probe"],
 
     "@forever/build": ["@forever/build@workspace:packages/build"],
 

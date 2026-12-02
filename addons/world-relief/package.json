@@ -1,0 +1,20 @@
+{
+  "name": "@addons/world-relief",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "data": "bun tools/data.ts"
+  },
+  "dependencies": {
+    "@forever/kit": "workspace:*"
+  },
+  "wow": {
+    "name": "WorldRelief",
+    "title": "World Relief",
+    "notes": "3D terrain map from heightmaps and minimap tiles",
+    "savedVariables": [
+      "WorldReliefDB"
+    ]
+  }
+}
