@@ -10,7 +10,8 @@
     "./slash": "./src/slash/index.ts",
     "./store": "./src/store/index.ts",
     "./combat": "./src/combat/index.ts",
-    "./secret": "./src/secret/index.ts"
+    "./secret": "./src/secret/index.ts",
+    "./map": "./src/map/index.ts"
   },
   "devDependencies": {
     "@forever/testing": "workspace:*"

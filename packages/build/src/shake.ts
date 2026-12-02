@@ -5,7 +5,8 @@ import * as tstl from "typescript-to-lua";
 
 /** Asks rolldown which exports of each module survive tree-shaking; the build itself stays typed. */
 export async function usedExports(entry: string): Promise<Map<string, Set<string>>> {
-  const bundle = await rolldown({ input: entry, logLevel: "silent" });
+  // Inlined constants drop out of renderedExports though the Lua build still imports them.
+  const bundle = await rolldown({ input: entry, logLevel: "silent", optimization: { inlineConst: false } });
   const { output } = await bundle.generate({ format: "esm" });
   await bundle.close();
   const used = new Map<string, Set<string>>();
