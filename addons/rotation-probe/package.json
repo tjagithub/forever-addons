@@ -1,0 +1,17 @@
+{
+  "name": "@addons/rotation-probe",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@forever/kit": "workspace:*"
+  },
+  "wow": {
+    "name": "RotationProbe",
+    "title": "RotationProbe",
+    "notes": "",
+    "savedVariables": [
+      "RotationProbeDB"
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "@addons/feral-assist",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@forever/kit": "workspace:*"
+  },
+  "wow": {
+    "name": "FeralAssist",
+    "title": "Feral Assist",
+    "notes": "Feral cat rotation helper for Forever",
+    "savedVariables": [
+      "FeralAssistDB"
+    ]
+  }
+}
