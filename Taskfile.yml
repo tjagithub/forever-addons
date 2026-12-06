@@ -1,8 +1,11 @@
 version: "3"
 
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+
 vars:
   CLI: bun packages/build/src/cli.ts
-  TSC: node_modules/.bin/tsc
+  TURBO: node_modules/.bin/turbo
   WOW_ADDONS: '{{.WOW_ADDONS | default "/Volumes/dock/Games/Blizzard/World of Warcraft/_forever_/Interface/AddOns"}}'
 
 tasks:
@@ -11,11 +14,8 @@ tasks:
     cmds: [bun packages/types/scripts/generate.ts, bun packages/types/scripts/resources.ts]
 
   check:
-    desc: Typecheck addons, the kit and its tests, and the build tooling
-    cmds:
-      - "{{.TSC}} -p tsconfig.json"
-      - "{{.TSC}} -p packages/kit/tsconfig.json"
-      - "{{.TSC}} -p packages/build/tsconfig.json"
+    desc: "Typecheck, test and build every workspace (turbo, cached); task check -- --affected for changes since main"
+    cmds: ["{{.TURBO}} run typecheck test build {{.CLI_ARGS}}"]
 
   test:
     desc: Compile *.test.ts to Lua and run them against the mock client under LuaJIT

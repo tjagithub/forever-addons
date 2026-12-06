@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "bun ../../packages/build/src/cli.ts build addons/world-relief",
     "data": "bun tools/data.ts"
   },
   "dependencies": {

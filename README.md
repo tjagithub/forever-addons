@@ -21,7 +21,7 @@ task dev              # rebuild on save, then /reload in game
 task build            # dist/<Name>/<Name>.toc + <Name>.lua
 task link             # symlink dist/<Name> into _forever_/Interface/AddOns
 task test             # *.test.ts -> Lua, run under LuaJIT against the mock
-task check            # typecheck everything
+task check            # typecheck, test and build every workspace (turbo, cached); -- --affected for changes since main
 task types            # regenerate API types after a game patch (git pull ~/lib/Gethe/wow-ui-source@forever first)
 ```
 

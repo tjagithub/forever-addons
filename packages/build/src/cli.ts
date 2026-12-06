@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { existsSync, lstatSync, mkdirSync, symlinkSync, unlinkSync, watch, writeFileSync } from "node:fs";
-import { basename, dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { type Addon, listAddons, loadAddon, renderToc } from "./addon";
 import { BuildError, compile } from "./compile";
 import { distRoot, nearestTsconfig, repoRoot } from "./paths";
@@ -29,7 +29,7 @@ async function build(dirs: string[]): Promise<boolean> {
 
 async function test(entries: string[]): Promise<boolean> {
   const found = entries.length
-    ? entries
+    ? entries.map((e) => resolve(e))
     : [...new Bun.Glob("{packages,addons}/*/test/**/*.test.ts").scanSync({ cwd: repoRoot, absolute: true })];
   let ok = true;
   for (const entry of found) {

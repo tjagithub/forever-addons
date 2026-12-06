@@ -3,12 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "bun ../build/src/cli.ts test test/*.test.ts",
+    "data": "bun tools/bake.ts"
+  },
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts"
-  },
-  "scripts": {
-    "data": "bun tools/bake.ts"
   },
   "devDependencies": {
     "@forever/testing": "workspace:*"

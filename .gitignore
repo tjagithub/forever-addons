@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .task/
+.turbo/
 spike/
 cache/
 # Generated from game files by addons/world-relief/tools/data.ts.
