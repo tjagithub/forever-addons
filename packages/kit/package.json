@@ -11,7 +11,9 @@
     "./store": "./src/store/index.ts",
     "./combat": "./src/combat/index.ts",
     "./secret": "./src/secret/index.ts",
-    "./map": "./src/map/index.ts"
+    "./map": "./src/map/index.ts",
+    "./minimap": "./src/minimap/index.ts",
+    "./quest": "./src/quest/index.ts"
   },
   "devDependencies": {
     "@forever/testing": "workspace:*"
