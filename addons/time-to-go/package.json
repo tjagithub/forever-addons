@@ -1,0 +1,21 @@
+{
+  "name": "@addons/time-to-go",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@forever/kit": "workspace:*",
+    "@forever/travel": "workspace:*"
+  },
+  "devDependencies": {
+    "@forever/testing": "workspace:*"
+  },
+  "wow": {
+    "name": "TimeToGo",
+    "title": "Time to Go",
+    "notes": "How long until you are there: the quickest order to hand in completed quests, by flight, boat and teleport.",
+    "savedVariables": [
+      "TimeToGoDB"
+    ]
+  }
+}

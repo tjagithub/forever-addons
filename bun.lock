@@ -55,6 +55,24 @@
         "@forever/kit": "workspace:*",
       },
     },
+    "addons/time-to-go": {
+      "name": "@addons/time-to-go",
+      "version": "0.1.0",
+      "dependencies": {
+        "@forever/kit": "workspace:*",
+        "@forever/travel": "workspace:*",
+      },
+      "devDependencies": {
+        "@forever/testing": "workspace:*",
+      },
+    },
+    "addons/world-relief": {
+      "name": "@addons/world-relief",
+      "version": "0.1.0",
+      "dependencies": {
+        "@forever/kit": "workspace:*",
+      },
+    },
     "packages/build": {
       "name": "@forever/build",
       "version": "0.1.0",
@@ -72,6 +90,13 @@
     "packages/testing": {
       "name": "@forever/testing",
       "version": "0.1.0",
+    },
+    "packages/travel": {
+      "name": "@forever/travel",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@forever/testing": "workspace:*",
+      },
     },
     "packages/types": {
       "name": "@forever/types",
@@ -91,11 +116,17 @@
 
     "@addons/rotation-probe": ["@addons/rotation-probe@workspace:addons/rotation-probe"],
 
+    "@addons/time-to-go": ["@addons/time-to-go@workspace:addons/time-to-go"],
+
+    "@addons/world-relief": ["@addons/world-relief@workspace:addons/world-relief"],
+
     "@forever/build": ["@forever/build@workspace:packages/build"],
 
     "@forever/kit": ["@forever/kit@workspace:packages/kit"],
 
     "@forever/testing": ["@forever/testing@workspace:packages/testing"],
+
+    "@forever/travel": ["@forever/travel@workspace:packages/travel"],
 
     "@forever/types": ["@forever/types@workspace:packages/types"],
 

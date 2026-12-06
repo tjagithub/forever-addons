@@ -19,6 +19,9 @@
       "@forever/kit/*": [
         "./packages/kit/src/*/index.ts"
       ],
+      "@forever/travel": [
+        "./packages/travel/src/index.ts"
+      ],
       "@forever/testing": [
         "./packages/testing/src/index.ts"
       ]
