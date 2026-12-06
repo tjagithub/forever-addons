@@ -23,6 +23,11 @@ export function refreshZone(): void {
 }
 
 /** A map point as a continent and sub-unit point. */
+/** The game's Vector2D, which the generated types leave as any: a method call that returns x and y. */
+export interface MapVector {
+  GetXY(this: MapVector): LuaMultiReturn<[number, number]>;
+}
+
 export function mapToSub(mapID: number, u: number, v: number): LuaMultiReturn<[number | undefined, number, number]> {
   const [cont, north, west] = mapToWorld(mapID, u, v);
   if (cont === undefined) return $multi(undefined, 0, 0);

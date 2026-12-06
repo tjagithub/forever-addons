@@ -12,6 +12,7 @@ import { attachTrees } from "./trees";
 import { YARDS_PER_SUB } from "./terrain";
 import { clearWaypoint } from "@forever/kit/map";
 import { describePoint, setWaypoint, waypointYards } from "./waypoint";
+import { routeNote } from "./route";
 import { zone } from "./zone";
 
 const NAMES: Record<number, string> = { [0]: "Eastern Kingdoms", [1]: "Kalimdor" };
@@ -265,7 +266,7 @@ export function tick(elapsed: number, change: Change): void {
     const detail = step === undefined ? "" : `  |cff999999${zone.name}: ${math.floor(step * YARDS_PER_SUB + 0.5)} yd|r`;
     const yards = waypointYards();
     const way = yards === undefined ? "" : `  |cffffd100waypoint ${math.floor(yards + 0.5)} yd|r`;
-    info.SetText(`${NAMES[cam.cont] ?? ""}${detail}${way}${cam.follow ? "" : "  |cff999999middle-click: follow|r"}${perf}`);
+    info.SetText(`${NAMES[cam.cont] ?? ""}${detail}${way}${routeNote()}${cam.follow ? "" : "  |cff999999middle-click: follow|r"}${perf}`);
   }
   if (markersDirty) {
     markersDirty = false;

@@ -19,9 +19,10 @@ if (missing.length > 0) {
   process.exit(1);
 }
 
-// terrain first: trees and water read its ALPHABET.
+// terrain first: the others read its ALPHABET.
 const steps: [string, string[]][] = [
   ["terrain", [join(dir, "maps"), join(dir, "adt")]],
+  ["climb", [join(dir, "adt")]],
   ["lod", [openMap]],
   ["water", [dir]],
   ["buildings", [dir]],

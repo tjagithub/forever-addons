@@ -54,27 +54,43 @@ export function minimapTexture(cont: number, col: number, row: number): number |
   return CONTINENTS[cont]?.minimap[col * 64 + row];
 }
 
-/** Height in yards at an integer sub-unit vertex; a missing tile borrows its neighbour's edge. */
-export function vertexHeight(cont: number, gx: number, gy: number): number | undefined {
+/** Ground at a vertex, with the tile key and the vertex within that tile; a missing tile borrows its neighbour's edge. */
+function locate(cont: number, gx: number, gy: number): LuaMultiReturn<[number | undefined, number, number, number]> {
   const heights = CONTINENTS[cont]?.heights;
-  if (heights === undefined) return undefined;
+  if (heights === undefined) return $multi(undefined, 0, 0, 0);
   const col = math.floor(gx / SUB);
   const row = math.floor(gy / SUB);
   const lx = gx - col * SUB;
   const ly = gy - row * SUB;
   const own = heights[col * 64 + row];
-  if (own !== undefined) return wet(sample(own, lx, ly), cont, col * 64 + row, lx, ly);
+  if (own !== undefined) return $multi(sample(own, lx, ly), col * 64 + row, lx, ly);
   for (const [dc, dr] of NEIGHBOURS) {
     const x = lx - dc * SUB;
     const y = ly - dr * SUB;
     if (x > SUB || y > SUB) continue;
     const t = heights[(col + dc) * 64 + row + dr];
-    if (t !== undefined) return wet(sample(t, x, y), cont, (col + dc) * 64 + row + dr, x, y);
+    if (t !== undefined) return $multi(sample(t, x, y), (col + dc) * 64 + row + dr, x, y);
   }
-  return undefined;
+  return $multi(undefined, 0, 0, 0);
+}
+
+/** Height in yards at an integer sub-unit vertex, raised to any water over it. */
+export function vertexHeight(cont: number, gx: number, gy: number): number | undefined {
+  const [h, key, x, y] = locate(cont, gx, gy);
+  return h === undefined ? undefined : wet(h, cont, key, x, y);
+}
+
+/** Ground at a vertex, the water surface over it (the ground itself when dry; sea level below 0) and its kind (0 sea or dry). */
+export function vertexGround(cont: number, gx: number, gy: number): LuaMultiReturn<[number | undefined, number, number]> {
+  const [h, key, x, y] = locate(cont, gx, gy);
+  if (h === undefined) return $multi(undefined, 0, 0);
+  const w = lakesOf(cont, key)?.[y * SIDE + x];
+  if (w !== undefined && w > h) return $multi(h, w, lakeKinds[cont]?.[key]?.[y * SIDE + x] ?? 1);
+  return $multi(h, math.max(h, 0), 0);
 }
 
 const lakes: Record<number, Record<number, Record<number, number>>> = { 0: {}, 1: {} };
+const lakeKinds: Record<number, Record<number, Record<number, number>>> = { 0: {}, 1: {} };
 
 /** Highest inland water level at each tile vertex (y * SIDE + x), decoded from WATER on first use. */
 function lakesOf(cont: number, key: number): Record<number, number> | undefined {
@@ -83,8 +99,9 @@ function lakesOf(cont: number, key: number): Record<number, number> | undefined 
   const s = WATER[cont]?.[key];
   if (s === undefined || lakes[cont] === undefined) return undefined;
   const t: Record<number, number> = {};
+  const kinds: Record<number, number> = {};
   for (let i = 1; i <= s.length; i += 7) {
-    const [c1, c2, l1, l2, , xy, wh] = string.byte(s, i, i + 6);
+    const [c1, c2, l1, l2, k, xy, wh] = string.byte(s, i, i + 6);
     const c = digit[c1] * 90 + digit[c2];
     const level = (digit[l1] * 90 + digit[l2]) / 2 - 1000;
     const x0 = (c % 16) * 8 + math.floor(digit[xy] / 9);
@@ -94,11 +111,15 @@ function lakesOf(cont: number, key: number): Record<number, number> | undefined 
     for (let vy = math.ceil(y0 / 4); vy <= math.floor(y1 / 4); vy++) {
       for (let vx = math.ceil(x0 / 4); vx <= math.floor(x1 / 4); vx++) {
         const at = vy * SIDE + vx;
-        if ((t[at] ?? -math.huge) < level) t[at] = level;
+        if ((t[at] ?? -math.huge) < level) {
+          t[at] = level;
+          kinds[at] = digit[k];
+        }
       }
     }
   }
   lakes[cont][key] = t;
+  lakeKinds[cont][key] = kinds;
   return t;
 }
 

@@ -13,6 +13,7 @@ export const DEFAULTS = {
   quests: true,
   dungeons: true,
   ports: true,
+  route: true,
   trees: true,
   buildings: true,
   trunk: 30,

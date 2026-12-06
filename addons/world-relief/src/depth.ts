@@ -10,7 +10,7 @@ const bands: Frame[] = [];
 // Hidden holder for unused pooled textures, so the band frames carry only what is drawn.
 let parking: Frame;
 // Last slot of each texture: re-parenting and re-layering cost the UI a re-sort, so only changes are applied.
-const slots = new LuaTable<Texture, number>();
+const slots = new LuaTable<TextureBase, number>();
 
 interface Rect {
   x0: number;
@@ -39,7 +39,7 @@ export function attachBands(parent: Frame): void {
 }
 
 /** Hides a pooled texture and moves it off the bands; its next setSlot puts it back. */
-export function park(t: Texture): void {
+export function park(t: TextureBase): void {
   t.Hide();
   if (slots.get(t) === undefined) return;
   t.SetParent(parking);
@@ -64,7 +64,7 @@ export function bucketAt(x: number, y: number): number {
 }
 
 /** Moves a texture to a slot: its band frame, layer and sublevel. */
-export function setSlot(t: Texture, slot: number): void {
+export function setSlot(t: TextureBase, slot: number): void {
   if (slots.get(t) === slot) return;
   slots.set(t, slot);
   const within = slot % PER_BAND;

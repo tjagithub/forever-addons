@@ -1,5 +1,8 @@
 import { texture } from "@forever/kit/ui";
 import { cam, project, shown, zScale } from "./camera";
+import { corpse } from "./corpse";
+import { park, setSlot, standingSlot } from "./depth";
+import { Route, route, routeHeights } from "./route";
 import { db } from "./config";
 import { entrances, type Entrance } from "./dungeons";
 import { members } from "./group";
@@ -22,6 +25,10 @@ const ICONS: Record<Kind, [string, number]> = {
 const HOVER = 10;
 const GATE = 20;
 const SKULL = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull";
+const TOMB = "Navigation-Tombstone-Icon";
+const CORPSE: Entrance = { x: 0, y: 0, name: "Your corpse", about: "", atlas: TOMB };
+// The path is cut into screen segments at least this long, so a long walk stays a few hundred lines.
+const SEGMENT_PX = 8;
 // IsOwned is missing from the generated GameTooltip type.
 interface Owned {
   IsOwned(this: Owned, owner: Frame): boolean;
@@ -32,6 +39,8 @@ let layer: Frame;
 let canvas: Frame;
 let arrow: Texture;
 let pin: Texture;
+let tomb: Texture;
+const lines: Line[] = [];
 let pinX = 0;
 let pinY = 0;
 const dots: Dot[] = [];
@@ -49,6 +58,11 @@ export function attachMarkers(top: Frame, base: Frame): void {
   arrow = texture(top, "OVERLAY").size(24).done();
   arrow.SetTexture("Interface\\Minimap\\MinimapArrow");
   arrow.SetDrawLayer("OVERLAY", 7);
+  tomb = texture(top, "OVERLAY").done();
+  tomb.SetDrawLayer("OVERLAY", 5);
+  if (C_Texture.GetAtlasInfo(TOMB) !== undefined) tomb.SetAtlas(TOMB, false);
+  else tomb.SetTexture(SKULL);
+  tomb.SetSize(20, 25);
   pin = texture(top, "OVERLAY").done();
   pin.SetDrawLayer("OVERLAY", 6);
   if (C_Texture.GetAtlasInfo("Waypoint-MapPin-Tracked") !== undefined) pin.SetAtlas("Waypoint-MapPin-Tracked", true);
@@ -68,6 +82,90 @@ function placePin(): void {
   pin.Show();
   pinX = x;
   pinY = y + (pin.GetHeight() as number) / 2;
+}
+
+function line(i: number): Line {
+  let l = lines[i];
+  if (l === undefined) {
+    l = canvas.CreateLine();
+    l.SetThickness(3);
+    lines[i] = l;
+  }
+  return l;
+}
+
+/** One path segment between ground points a and b (sub-units) at screen points; false when it is off screen. */
+const enum Tint {
+  Path,
+  Steep,
+  Gray,
+}
+
+function segment(n: number, ax: number, ay: number, bx: number, by: number, mx: number, my: number, tint: Tint): boolean {
+  const w = canvas.GetWidth() as number;
+  const h = canvas.GetHeight() as number;
+  if ((ax < 0 && bx < 0) || (ay < 0 && by < 0) || (ax > w && bx > w) || (ay > h && by > h)) return false;
+  const l = line(n);
+  if (tint === Tint.Gray) l.SetColorTexture(0.75, 0.75, 0.75, 0.6);
+  else if (tint === Tint.Steep) l.SetColorTexture(1, 0.25, 0.1, 0.95);
+  else l.SetColorTexture(1, 0.82, 0, 0.9);
+  setSlot(l, standingSlot(mx, my));
+  l.SetStartPoint("BOTTOMLEFT", canvas, ax, ay);
+  l.SetEndPoint("BOTTOMLEFT", canvas, bx, by);
+  l.Show();
+  return true;
+}
+
+/** The path from the player on, in the depth bands so nearer hills hide it; too-steep climbs are red and a dead end
+ * goes on in gray. A segment ends where steepness changes, so each one has a single colour. */
+function placeRoute(): void {
+  let used = 0;
+  if (route.xs.length > 1 && route.cont === cam.cont) {
+    const xs = route.xs;
+    const ys = route.ys;
+    const steep = route.steep;
+    const zs = routeHeights();
+    const s = zScale();
+    let a = -1;
+    let sx = 0;
+    let sy = 0;
+    for (let i = route.from; i < xs.length; i++) {
+      const [x, y, d] = project(xs[i], ys[i], shown(zs[i]) * s);
+      if (d < 0.5) {
+        a = -1;
+        continue;
+      }
+      const turn = steep[i + 1] !== steep[i];
+      if (a >= 0 && ((x - sx) ** 2 + (y - sy) ** 2 >= SEGMENT_PX * SEGMENT_PX || i === xs.length - 1 || turn)) {
+        if (segment(used, sx, sy, x, y, (xs[a] + xs[i]) / 2, (ys[a] + ys[i]) / 2, steep[i] ? Tint.Steep : Tint.Path)) used++;
+      } else if (a >= 0) continue;
+      a = i;
+      sx = x;
+      sy = y;
+    }
+    if (route.state === Route.Partial && a >= 0) {
+      const [x, y, ok] = screen(route.tx, route.ty);
+      if (ok && segment(used, sx, sy, x, y, (xs[a] + route.tx) / 2, (ys[a] + route.ty) / 2, Tint.Gray)) used++;
+    }
+  }
+  for (let i = used; i < lines.length; i++) park(lines[i]);
+}
+
+/** The gravestone at the player's corpse, with its own hover entry. */
+function placeCorpse(n: number): number {
+  tomb.Hide();
+  if (!corpse.known || corpse.cont !== cam.cont) return n;
+  const [x, y, ok] = screen(corpse.x, corpse.y);
+  if (!ok) return n;
+  tomb.ClearAllPoints();
+  tomb.SetPoint("BOTTOM", canvas, "BOTTOMLEFT", x, y);
+  tomb.Show();
+  CORPSE.x = corpse.x;
+  CORPSE.y = corpse.y;
+  placed[n] = CORPSE;
+  iconX[n] = x;
+  iconY[n] = y + 12;
+  return n + 1;
 }
 
 /** True when a canvas point is on the waypoint pin. */
@@ -191,8 +289,9 @@ export function placeMarkers(): void {
     dots[i].outline.Hide();
     dots[i].fill.Hide();
   }
-  placeQuests(placeEntrances(0));
+  placeQuests(placeCorpse(placeEntrances(0)));
   placePin();
+  placeRoute();
 }
 
 function describe(p: Quest | Entrance): void {

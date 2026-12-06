@@ -52,6 +52,9 @@ export function registerOptions(): void {
     const ports: Setting = Settings.RegisterAddOnSetting(cat, "WorldRelief_ports", "ports", data, "boolean", "Show ship ports", DEFAULTS.ports);
     ports.SetValueChangedCallback(invalidate);
     Settings.CreateCheckbox(cat, ports, "Boat docks on the map, with where each ship sails on hover.");
+    const route: Setting = Settings.RegisterAddOnSetting(cat, "WorldRelief_route", "route", data, "boolean", "Walking path", DEFAULTS.route);
+    route.SetValueChangedCallback(invalidate);
+    Settings.CreateCheckbox(cat, route, "A path to the waypoint (or, as a ghost, your corpse) that keeps off cliffs and out of water where it can.");
     const trees: Setting = Settings.RegisterAddOnSetting(cat, "WorldRelief_trees", "trees", data, "boolean", "Show big trees", DEFAULTS.trees);
     trees.SetValueChangedCallback(invalidate);
     Settings.CreateCheckbox(cat, trees, "Trunks of the tallest trees, at true width, from the game's own placements.");

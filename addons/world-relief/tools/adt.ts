@@ -14,8 +14,14 @@ function* walk(buf: Buffer, start = 0, end = buf.length): Generator<[string, num
 
 /** Row-major heights in yards (row runs south, column east), or undefined when chunks are missing. */
 export function readAdt(path: string): Float32Array | undefined {
+  return readAdtMesh(path)?.outer;
+}
+
+/** Corner heights (FULL x FULL) and each square's centre height ((FULL - 1) squared): the game's triangle fan. */
+export function readAdtMesh(path: string): { outer: Float32Array; inner: Float32Array } | undefined {
   const buf = readFileSync(path);
   const out = new Float32Array(FULL * FULL).fill(Number.NaN);
+  const inner = new Float32Array((FULL - 1) * (FULL - 1)).fill(Number.NaN);
   let seen = 0;
   for (const [id, at, size] of walk(buf)) {
     if (id !== "MCNK") continue;
@@ -24,11 +30,13 @@ export function readAdt(path: string): Float32Array | undefined {
     const base = buf.readFloatLE(at + 0x68 + 8);
     for (const [sub, sat] of walk(buf, at + 128, at + size)) {
       if (sub !== "MCVT") continue;
-      // MCVT interleaves 9 outer and 8 inner values per row; only the outer ones are kept.
+      // MCVT interleaves 9 outer and 8 inner values per row.
       for (let r = 0; r < 9; r++)
         for (let c = 0; c < 9; c++) out[(iy * 8 + r) * FULL + ix * 8 + c] = base + buf.readFloatLE(sat + (r * 17 + c) * 4);
+      for (let r = 0; r < 8; r++)
+        for (let c = 0; c < 8; c++) inner[(iy * 8 + r) * (FULL - 1) + ix * 8 + c] = base + buf.readFloatLE(sat + (r * 17 + 9 + c) * 4);
       seen++;
     }
   }
-  return seen === 256 ? out : undefined;
+  return seen === 256 ? { outer: out, inner } : undefined;
 }

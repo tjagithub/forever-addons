@@ -10,6 +10,8 @@ import { continentCentre, worldFromSub, YARDS_PER_SUB } from "./terrain";
 import { nearestTrees } from "./trees";
 import { player } from "./player";
 import { refreshEntrances } from "./dungeons";
+import { trackCorpse } from "./corpse";
+import { routeTick } from "./route";
 import { applyLock, cog, invalidate, place, resize, root, tick, toggleStats } from "./window";
 import { refreshWaypoint } from "./waypoint";
 import { refreshZone } from "./zone";
@@ -33,6 +35,9 @@ root.SetScript("OnUpdate", (_self, elapsed) => {
     if (trackGroup() && change === Change.None) change = Change.Markers;
   }
   if (questsTick(elapsed, cam.cont) && change === Change.None) change = Change.Markers;
+  if (trackCorpse(elapsed)) change = Change.Mesh;
+  const routed = routeTick(elapsed);
+  if (routed > change) change = routed;
   tick(elapsed, change);
 });
 
@@ -144,6 +149,11 @@ slash("WORLDRELIEF", "/relief", "/wr")
     db.data.ports = !db.data.ports;
     invalidate();
     print(`World Relief: ship ports ${db.data.ports ? "shown" : "hidden"}`);
+  })
+  .on("path", () => {
+    db.data.route = !db.data.route;
+    invalidate();
+    print(`World Relief: walking path ${db.data.route ? "shown" : "hidden"}`);
   })
   .on("quests", () => {
     db.data.quests = !db.data.quests;

@@ -1,5 +1,5 @@
 import { continentZones } from "@forever/kit/map";
-import { mapToSub } from "./zone";
+import { mapToSub, type MapVector } from "./zone";
 
 export interface Entrance {
   x: number;
@@ -26,7 +26,7 @@ export function entrances(cont: number): Entrance[] {
   const seen: Record<string, true> = {};
   for (const mapID of continentZones(cont)) {
     for (const e of C_EncounterJournal.GetDungeonEntrancesForMap(mapID) ?? []) {
-      const [u, v] = e.position.GetXY();
+      const [u, v] = (e.position as MapVector).GetXY();
       const [c, x, y] = mapToSub(mapID, u, v);
       const key = `${e.name}:${math.floor(x)}:${math.floor(y)}`;
       if (c !== cont || seen[key]) continue;
