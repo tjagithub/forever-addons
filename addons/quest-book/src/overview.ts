@@ -2,7 +2,9 @@ import { readable } from "@forever/kit/secret";
 import { frame, texture } from "@forever/kit/ui";
 
 export const MAP_W = 180, MAP_H = 120;
-export interface Dot { x: number; y: number; colour: [number, number, number] }
+export interface Dot { x: number; y: number; colour: [number, number, number]; star?: boolean }
+
+const STAR = 14;
 
 const num = (v: MaybeSecret<number> | undefined, other = 0): number => (readable(v as number, other) as number | undefined) ?? other;
 
@@ -11,6 +13,7 @@ export class Overview {
   private readonly box: Frame;
   private readonly here: Texture;
   private readonly dots: Texture[] = [];
+  private readonly stars: Texture[] = [];
   private width = 1;
   private height = 1;
 
@@ -39,6 +42,8 @@ export class Overview {
     this.width = width;
     this.height = height;
     for (const d of this.dots) d.Hide();
+    for (const s of this.stars) s.Hide();
+    let starred = 0;
     dots.forEach((dot, i) => {
       const d = this.dots[i] ?? texture(this.box, "ARTWORK").size(4, 2).done();
       this.dots[i] = d;
@@ -46,6 +51,13 @@ export class Overview {
       d.ClearAllPoints();
       d.SetPoint("TOPLEFT", this.box, "TOPLEFT", (dot.x / width) * MAP_W, -(dot.y / height) * MAP_H);
       d.Show();
+      if (!dot.star) return;
+      const s = this.stars[starred] ?? texture(this.box, "OVERLAY").size(STAR, STAR).done();
+      this.stars[starred++] = s;
+      s.SetAtlas("PetJournal-FavoritesIcon");
+      s.ClearAllPoints();
+      s.SetPoint("CENTER", this.box, "TOPLEFT", (dot.x / width) * MAP_W + 2, -(dot.y / height) * MAP_H - 1);
+      s.Show();
     });
     this.mark();
   }

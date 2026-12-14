@@ -1,0 +1,26 @@
+{
+  "name": "@addons/jukebox",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "bun ../../packages/build/src/cli.ts build addons/jukebox",
+    "test": "bun ../../packages/build/src/cli.ts test test/*.test.ts",
+    "data": "bun tools/data.ts"
+  },
+  "dependencies": {
+    "@forever/kit": "workspace:*"
+  },
+  "devDependencies": {
+    "@forever/testing": "workspace:*"
+  },
+  "wow": {
+    "name": "Jukebox",
+    "title": "Jukebox",
+    "notes": "Play any music track in the game, with favourites and shuffle.",
+    "savedVariables": [
+      "JukeboxDB"
+    ]
+  }
+}

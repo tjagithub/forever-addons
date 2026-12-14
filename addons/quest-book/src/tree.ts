@@ -29,11 +29,13 @@ export interface Source {
   title(this: void, id: number): string;
   sub(this: void, id: number): string;
   status(this: void, id: number): Status;
+  /** Whether the card rewards a gear upgrade. */
+  star(this: void, id: number): boolean;
   hover(this: void, id: number, owner: Frame): void;
   click(this: void, id: number): void;
 }
 
-interface Node { btn: Button; edge: Texture; stripe: Texture; icon: Texture; title: FontString; sub: FontString }
+interface Node { btn: Button; edge: Texture; stripe: Texture; icon: Texture; star: Texture; title: FontString; sub: FontString }
 interface Title { btn: Button; label: FontString; fold: Texture; progress: Texture }
 
 /** A link curves from a card's right side, at x and y, to the left side of its child's. */
@@ -84,7 +86,7 @@ export class Tree {
       for (const c of lane.cells) {
         const nx = starts[c.band] + c.sub * COL, ny = y + c.row * (NODE_H + GAP_Y);
         at[c.id] = this.node(c.id, nx, ny, src);
-        dots.push({ x: nx, y: ny, colour: COLOURS[src.status(c.id)] });
+        dots.push({ x: nx, y: ny, colour: COLOURS[src.status(c.id)], star: src.star(c.id) });
       }
       for (const [p, id] of lane.links) this.link(at[p], at[id], src.status(p) === "done");
       y += lane.rows * (NODE_H + GAP_Y) + LANE_GAP;
@@ -136,6 +138,7 @@ export class Tree {
     // A locked quest shows a greyed-out exclamation mark.
     n.icon.SetDesaturated(locked);
     n.btn.SetAlpha(locked ? 0.6 : 1);
+    n.star.SetShown(src.star(id));
     n.title.SetText(src.title(id));
     n.sub.SetText(src.sub(id));
     n.btn.ClearAllPoints();
@@ -157,7 +160,9 @@ export class Tree {
     const icon = texture(btn, "ARTWORK").size(ICON, ICON).point("LEFT", 8, 0).done();
     const title = text(btn, "OVERLAY", "GameFontHighlightSmall").point("TOPLEFT", TEXT_X, -5).size(NODE_W - TEXT_X - 4, 12).justify("LEFT").done();
     const sub = text(btn, "OVERLAY", "GameFontDisableSmall").point("BOTTOMLEFT", TEXT_X, 4).size(NODE_W - TEXT_X - 4, 11).justify("LEFT").done();
-    return { btn, edge, stripe, icon, title, sub };
+    const star = texture(btn, "OVERLAY").size(18, 18).point("TOPRIGHT", 6, 6).done();
+    star.SetAtlas("PetJournal-FavoritesIcon");
+    return { btn, edge, stripe, icon, star, title, sub };
   }
 
   /** A cubic curve that leaves and arrives level, as d3's horizontal links do. */

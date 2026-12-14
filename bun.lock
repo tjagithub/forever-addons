@@ -28,6 +28,16 @@
         "@forever/kit": "workspace:*",
       },
     },
+    "addons/emotes": {
+      "name": "@addons/emotes",
+      "version": "0.1.0",
+      "dependencies": {
+        "@forever/kit": "workspace:*",
+      },
+      "devDependencies": {
+        "@forever/testing": "workspace:*",
+      },
+    },
     "addons/feral-assist": {
       "name": "@addons/feral-assist",
       "version": "0.1.0",
@@ -40,6 +50,16 @@
       "version": "0.1.0",
       "dependencies": {
         "@forever/kit": "workspace:*",
+      },
+    },
+    "addons/jukebox": {
+      "name": "@addons/jukebox",
+      "version": "0.1.0",
+      "dependencies": {
+        "@forever/kit": "workspace:*",
+      },
+      "devDependencies": {
+        "@forever/testing": "workspace:*",
       },
     },
     "addons/quest-book": {
@@ -72,6 +92,16 @@
       "dependencies": {
         "@forever/kit": "workspace:*",
         "@forever/travel": "workspace:*",
+      },
+      "devDependencies": {
+        "@forever/testing": "workspace:*",
+      },
+    },
+    "addons/tweaks": {
+      "name": "@addons/tweaks",
+      "version": "0.1.0",
+      "dependencies": {
+        "@forever/kit": "workspace:*",
       },
       "devDependencies": {
         "@forever/testing": "workspace:*",
@@ -119,9 +149,13 @@
 
     "@addons/dev-errors": ["@addons/dev-errors@workspace:addons/dev-errors"],
 
+    "@addons/emotes": ["@addons/emotes@workspace:addons/emotes"],
+
     "@addons/feral-assist": ["@addons/feral-assist@workspace:addons/feral-assist"],
 
     "@addons/hello-forever": ["@addons/hello-forever@workspace:addons/hello-forever"],
+
+    "@addons/jukebox": ["@addons/jukebox@workspace:addons/jukebox"],
 
     "@addons/quest-book": ["@addons/quest-book@workspace:addons/quest-book"],
 
@@ -130,6 +164,8 @@
     "@addons/rotation-probe": ["@addons/rotation-probe@workspace:addons/rotation-probe"],
 
     "@addons/time-to-go": ["@addons/time-to-go@workspace:addons/time-to-go"],
+
+    "@addons/tweaks": ["@addons/tweaks@workspace:addons/tweaks"],
 
     "@addons/world-relief": ["@addons/world-relief@workspace:addons/world-relief"],
 

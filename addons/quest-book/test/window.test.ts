@@ -1,5 +1,6 @@
 import "./setup";
 import { expect, finish, test } from "@forever/testing";
+import { toggleUpgrades } from "../src/upgrades";
 import { toggle, zoom } from "../src/window";
 
 const g = _G as unknown as Record<string, unknown>;
@@ -44,6 +45,13 @@ stub("GetCursorPosition", () => $multi(100, 100));
 test("zoom stays within its limits", () => {
   expect(zoom(10)).toBe(1.5);
   expect(zoom(0.01)).toBe(0.4);
+});
+
+stub("GetTime", () => 0);
+
+test("the upgrades window opens and closes", () => {
+  toggleUpgrades();
+  toggleUpgrades();
 });
 
 finish();

@@ -7,3 +7,5 @@ cache/
 # Generated from game files by addons/world-relief/tools/data.ts.
 addons/world-relief/src/*-data.ts
 addons/world-relief/listfile.csv
+# Generated from game files by addons/jukebox/tools/data.ts.
+addons/jukebox/src/*-data.ts

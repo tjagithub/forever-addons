@@ -47,6 +47,26 @@ It also wraps the game's user waypoint (`setWaypoint`, `getWaypoint`, `clearWayp
 
 `/questbook` or `/qb` lists every quest your character can take, by zone, with chains drawn as trees. It reads [QuestieDB](https://github.com/Questie/QuestieDB) while the game runs, so that addon must be installed. Drag or scroll to move around (Shift+wheel goes sideways), and Ctrl+wheel zooms.
 
+## Jukebox
+
+`/jukebox` or `/jb` lists the game's music by collection, with search, favourites, shuffle and repeat. Music carries on with the window closed, where a draggable miniplayer takes over, and Stop hands the sound back to the zone.
+Its track list is generated from game files and is not committed: see the header of `addons/jukebox/tools/data.ts`.
+
+## Tweaks
+
+`/tweaks` or `/tw` changes settings the game's own options leave out, such as maximum zoom, nameplate range and screen glow.
+Common ones are grouped by subject, "All settings" and search reach every setting the client has, and each can be reset to default.
+
+## Emotes
+
+`/emotes` lists every emote the client has, with search and favourites, and tabs for the animated and voiced ones. Clicking one performs it at your target.
+
+## Quest Book upgrades
+
+`/qb upgrades`, or the Upgrades button, lists quests near your level whose rewards beat what you wear. Click one for a waypoint to the first quest of its chain.
+
+The button at the top of the list picks who judges the gear: Upgrade Scout, GearQuest Forever or item level. GearQuest is offered when installed. Upgrade Scout also needs `UpgradeScoutNS = ns` added under the first line of code in your installed copy's `Core.lua`, and an update of that addon removes it. A star marks a zone in the sidebar, and a quest in the tree and its small map, that rewards an upgrade.
+
 ## World Relief data
 
 World Relief's `src/*-data.ts` files are generated from game files and are not committed.

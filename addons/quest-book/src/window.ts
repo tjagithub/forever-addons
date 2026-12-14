@@ -1,10 +1,10 @@
 import { minimapButton } from "@forever/kit/minimap";
 import { readable } from "@forever/kit/secret";
-import { store } from "@forever/kit/store";
 import { button, frame, panel, text, texture } from "@forever/kit/ui";
 import { Bar, type Counts } from "./bar";
 import { bandOf, board } from "./board";
 import { panner } from "./drag";
+import { db } from "./db";
 import { chains, type Quest, status, type Status } from "./graph";
 import { Header } from "./header";
 import { hubs } from "./hubs";
@@ -14,13 +14,13 @@ import { MAP_H, MAP_W, Overview } from "./overview";
 import { type Lib, library, newIndex, step } from "./questie";
 import { bind } from "./skin";
 import { type Drawn, type Source, Tree } from "./tree";
+import { rewardsUpgrade, toggleUpgrades, watchUpgrades } from "./upgrades";
 import { byZone, pinNpc, type Zone, zoneName } from "./zones";
 
 const LIST_W = 200, ROW_H = 18, PER_FRAME = 300, PAN = 60;
 const ZOOM_STEP = 1.15, ZOOM_MIN = 0.4, ZOOM_MAX = 1.5;
 const LABEL: Record<Status, string> = { done: "Done", ready: "Ready to hand in", active: "In your log", open: "Available", locked: "Locked" };
 
-const db = store("QuestBookDB", { zoom: 1, window: { point: "CENTER", x: 0, y: 0, width: 860, height: 520 }, minimap: { angle: 240, hide: false } });
 const win = panel("QuestBookFrame", "Quest Book", 560, 300);
 const root = win.root;
 db.ready((d) => win.bind(d.window));
@@ -80,6 +80,12 @@ const key = (icon: string, label: string) => "|TInterface\\" + icon + ":12|t " +
 const HELP = key("GossipFrame\\AvailableQuestIcon", "available") + key("GossipFrame\\IncompleteQuestIcon", "in log") +
   key("GossipFrame\\ActiveQuestIcon", "hand in") + key("RaidFrame\\ReadyCheck-Ready", "done") + "Ctrl+wheel zooms. Click a quest for a waypoint.";
 
+const upgrades = button(undefined, root, "UIPanelButtonTemplate").size(90, 20).point("BOTTOMRIGHT", -30, 8).done();
+upgrades.SetText("Upgrades");
+upgrades.SetScript("OnClick", () => toggleUpgrades());
+watchUpgrades(root, () => changed());
+const STAR = "|A:PetJournal-FavoritesIcon:14:14|a";
+
 const index = newIndex();
 let zones: Zone[] | undefined;
 let chosen: string | undefined;
@@ -116,6 +122,7 @@ function source(lib: Lib, members: Record<number, number[] | undefined>): Source
       return string.format("[%d] %s%s", q.level, LABEL[state(id)], zone === chosen ? "" : " - " + zone);
     },
     status: state,
+    star: (id) => [id, ...(members[id] ?? [])].some((quest) => rewardsUpgrade(quest)),
     hover: (id, owner) => {
       const q = quests[id]!;
       GameTooltip.SetOwner(owner, "ANCHOR_RIGHT");
@@ -161,7 +168,7 @@ function render(): void {
     const counts: Counts = { done: 0, ready: 0, active: 0, open: 0, locked: 0 };
     for (const id of z.ids) counts[status(index.quests[id]!, index.quests, progress)]++;
     const r = row(i);
-    labels[i].SetText(string.format("%s%s|r  %d/%d", z.name === chosen ? "|cffffd100" : "", z.name, counts.done, z.ids.length));
+    labels[i].SetText(string.format("%s%s%s|r  %d/%d", z.ids.some((id) => rewardsUpgrade(id)) ? STAR : "", z.name === chosen ? "|cffffd100" : "", z.name, counts.done, z.ids.length));
     const here = z.name === chosen;
     bars[i].draw(counts, here);
     r.SetScript("OnClick", () => {
