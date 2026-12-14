@@ -26,6 +26,7 @@ export class Header {
       else h.fill.SetColorTexture(0.2, 0.2, 0.2, 0.8);
       h.label.SetText((here ? "|cff000000" : "|cffcccccc") + bandText(c.band) + (here ? " - you" : "") + "|r");
       h.box.SetSize(c.width - 4, 18);
+      h.label.SetWidth(math.max(1, c.width - 12));
       h.box.ClearAllPoints();
       h.box.SetPoint("TOPLEFT", this.child, "TOPLEFT", c.x, 0);
       h.box.Show();
@@ -35,7 +36,8 @@ export class Header {
   private create(): Head {
     const box = frame(undefined, this.child).done();
     const fill = texture(box, "BACKGROUND").fill().done();
-    const label = text(box, "OVERLAY", "GameFontHighlightSmall").point("LEFT", 6, 0).done();
+    const label = text(box, "OVERLAY", "GameFontHighlightSmall").point("LEFT", 6, 0).justify("LEFT").done();
+    label.SetWordWrap(false);
     return { box, fill, label };
   }
 }

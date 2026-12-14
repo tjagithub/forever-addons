@@ -1,6 +1,6 @@
 import "./setup";
 import { expect, finish, test } from "@forever/testing";
-import { toggle } from "../src/window";
+import { toggle, zoom } from "../src/window";
 
 const g = _G as unknown as Record<string, unknown>;
 const names: Record<number, string | undefined> = { [1]: "First", [2]: "Second", [3]: "Alone", [4]: "Horde only" };
@@ -37,6 +37,13 @@ test("opening reads the quests and draws them", () => {
   const root = g["QuestBookFrame"] as { GetScript(name: string): (this: void) => void };
   root.GetScript("OnUpdate")();
   expect(root.GetScript("OnUpdate")).toBe(undefined as never);
+});
+
+stub("GetCursorPosition", () => $multi(100, 100));
+
+test("zoom stays within its limits", () => {
+  expect(zoom(10)).toBe(1.5);
+  expect(zoom(0.01)).toBe(0.4);
 });
 
 finish();

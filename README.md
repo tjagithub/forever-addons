@@ -43,6 +43,10 @@ Pass it to widgets that accept secrets (`StatusBar:SetValue`, `FontString:SetTex
 It covers what Forever does differently: continents use the Classic uiMapIDs (Eastern Kingdoms 1415, Kalimdor 1414), and `C_Map.GetMapPosFromWorldPos` gives nothing usable, so `worldToMap` places the continent map from its zones instead.
 It also wraps the game's user waypoint (`setWaypoint`, `getWaypoint`, `clearWaypoint`). Functions return Lua multiple values, with undefined first when there is no answer.
 
+## Quest Book
+
+`/questbook` or `/qb` lists every quest your character can take, by zone, with chains drawn as trees. It reads [QuestieDB](https://github.com/Questie/QuestieDB) while the game runs, so that addon must be installed. Drag or scroll to move around (Shift+wheel goes sideways), and Ctrl+wheel zooms.
+
 ## World Relief data
 
 World Relief's `src/*-data.ts` files are generated from game files and are not committed.

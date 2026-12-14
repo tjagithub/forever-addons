@@ -2,6 +2,7 @@ import { minimapButton } from "@forever/kit/minimap";
 import { readable } from "@forever/kit/secret";
 import { store } from "@forever/kit/store";
 import { button, frame, panel, text, texture } from "@forever/kit/ui";
+import { Bar, type Counts } from "./bar";
 import { bandOf, board } from "./board";
 import { panner } from "./drag";
 import { chains, type Quest, status, type Status } from "./graph";
@@ -9,15 +10,17 @@ import { Header } from "./header";
 import { hubs } from "./hubs";
 import { keyOf, merge } from "./merge";
 import { needs } from "./needs";
-import { Overview } from "./overview";
+import { MAP_H, MAP_W, Overview } from "./overview";
 import { type Lib, library, newIndex, step } from "./questie";
-import { type Source, Tree } from "./tree";
+import { bind } from "./skin";
+import { type Drawn, type Source, Tree } from "./tree";
 import { byZone, pinNpc, type Zone, zoneName } from "./zones";
 
 const LIST_W = 200, ROW_H = 18, PER_FRAME = 300, PAN = 60;
+const ZOOM_STEP = 1.15, ZOOM_MIN = 0.4, ZOOM_MAX = 1.5;
 const LABEL: Record<Status, string> = { done: "Done", ready: "Ready to hand in", active: "In your log", open: "Available", locked: "Locked" };
 
-const db = store("QuestBookDB", { window: { point: "CENTER", x: 0, y: 0, width: 860, height: 520 }, minimap: { angle: 240, hide: false } });
+const db = store("QuestBookDB", { zoom: 1, window: { point: "CENTER", x: 0, y: 0, width: 860, height: 520 }, minimap: { angle: 240, hide: false } });
 const win = panel("QuestBookFrame", "Quest Book", 560, 300);
 const root = win.root;
 db.ready((d) => win.bind(d.window));
@@ -32,6 +35,9 @@ view.SetPoint("TOPLEFT", LIST_W + 8, -50);
 view.SetPoint("BOTTOMRIGHT", -30, 52);
 const canvas = frame(undefined, view).size(10, 10).done();
 view.SetScrollChild(canvas);
+// Only this inner sheet is scaled, so the scroll child's size and offsets stay in screen units.
+const sheet = frame(undefined, canvas).size(10, 10).done();
+sheet.SetPoint("TOPLEFT", canvas, "TOPLEFT", 0, 0);
 view.EnableMouseWheel(true);
 
 const header = new Header(root);
@@ -58,25 +64,26 @@ view.HookScript("OnScrollRangeChanged", (_self: ScrollFrame, range: number) => {
 const pan = (at: MaybeSecret<number>, max: MaybeSecret<number>, by: number) =>
   math.max(0, math.min((readable(at, 0) as number) + by, readable(max, 0) as number));
 view.SetScript("OnMouseWheel", (_self: ScrollFrame, delta: number) => {
-  if (IsShiftKeyDown()) across.SetValue(pan(view.GetHorizontalScroll(), view.GetHorizontalScrollRange(), -delta * PAN));
+  if (IsControlKeyDown()) zoom(delta > 0 ? ZOOM_STEP : 1 / ZOOM_STEP);
+  else if (IsShiftKeyDown()) across.SetValue(pan(view.GetHorizontalScroll(), view.GetHorizontalScrollRange(), -delta * PAN));
   else view.SetVerticalScroll(pan(view.GetVerticalScroll(), view.GetVerticalScrollRange(), -delta * PAN));
 });
 const grab = panner(view, (x) => across.SetValue(x));
 grab(view);
-const tree = new Tree(canvas, grab);
+const tree = new Tree(sheet, grab);
 const overview = new Overview(root, view, (x) => across.SetValue(x));
 
-texture(view, "BACKGROUND").fill().color(0, 0, 0, 0.35);
+bind(root, listScroll);
 
 const note = text(root, "OVERLAY", "GameFontHighlightSmall").point("BOTTOMLEFT", 14, 14).done();
 const key = (icon: string, label: string) => "|TInterface\\" + icon + ":12|t " + label + "   ";
 const HELP = key("GossipFrame\\AvailableQuestIcon", "available") + key("GossipFrame\\IncompleteQuestIcon", "in log") +
-  key("GossipFrame\\ActiveQuestIcon", "hand in") + key("RaidFrame\\ReadyCheck-Ready", "done") + "Click a quest for a waypoint.";
+  key("GossipFrame\\ActiveQuestIcon", "hand in") + key("RaidFrame\\ReadyCheck-Ready", "done") + "Ctrl+wheel zooms. Click a quest for a waypoint.";
 
 const index = newIndex();
 let zones: Zone[] | undefined;
 let chosen: string | undefined;
-const rows: Button[] = [], labels: FontString[] = [], bars: Texture[] = [];
+const rows: Button[] = [], labels: FontString[] = [], bars: Bar[] = [];
 
 const progress = {
   done: (id: number) => C_QuestLog.IsQuestFlaggedCompleted(id),
@@ -137,7 +144,7 @@ function row(i: number): Button {
   if (r === undefined) {
     r = rows[i] = button(undefined, list).size(LIST_W - 30, ROW_H).point("TOPLEFT", 0, -i * ROW_H).done();
     labels[i] = text(r, "OVERLAY", "GameFontHighlightSmall").point("LEFT", 2, 0).size(LIST_W - 34, ROW_H).justify("LEFT").done();
-    bars[i] = texture(r, "BACKGROUND").point("TOPLEFT", 0, -1).done();
+    bars[i] = new Bar(r, LIST_W - 30, ROW_H - 2);
     r.SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD");
   }
   return r;
@@ -151,15 +158,12 @@ function render(): void {
   for (let i = 0; i < zones.length; i++) {
     const z = zones[i];
     if (z.name === chosen) zone = z;
-    let done = 0;
-    for (const id of z.ids) if (progress.done(id)) done++;
+    const counts: Counts = { done: 0, ready: 0, active: 0, open: 0, locked: 0 };
+    for (const id of z.ids) counts[status(index.quests[id]!, index.quests, progress)]++;
     const r = row(i);
-    labels[i].SetText(string.format("%s%s|r  %d/%d", z.name === chosen ? "|cffffd100" : "", z.name, done, z.ids.length));
+    labels[i].SetText(string.format("%s%s|r  %d/%d", z.name === chosen ? "|cffffd100" : "", z.name, counts.done, z.ids.length));
     const here = z.name === chosen;
-    // The zone on show is filled gold; the others fill as far as you are through them.
-    bars[i].SetColorTexture(here ? 0.8 : 0.25, here ? 0.6 : 0.5, here ? 0.1 : 0.25, here ? 0.5 : 0.35);
-    bars[i].SetSize(here ? LIST_W - 30 : math.max(1, (done / math.max(1, z.ids.length)) * (LIST_W - 30)), ROW_H - 2);
-    bars[i].SetShown(here || done > 0);
+    bars[i].draw(counts, here);
     r.SetScript("OnClick", () => {
       chosen = z.name;
       view.SetVerticalScroll(0);
@@ -175,10 +179,46 @@ function render(): void {
   const src = source(lib, merged.members);
   const laid = board(merged.chains, index.quests, { name: src.title, done: progress.done, hub: hubs(lib) });
   const mine = bandOf(progress.level);
-  const drawn = tree.draw(laid, src, mine, render);
-  header.draw(drawn.columns, mine, drawn.width);
-  overview.draw(drawn.dots, drawn.width, drawn.height);
-  yours = drawn.columns.find((c) => c.band === mine)?.x ?? 0;
+  shown = { drawn: tree.draw(laid, src, mine, render), mine };
+  fit();
+}
+
+let shown: { drawn: Drawn; mine: number } | undefined;
+const num = (v: MaybeSecret<number> | undefined): number => (readable(v as number, 0) as number | undefined) ?? 0;
+
+/** Sizes the tree, its titles and the overview map for the zoom; returns how big the tree now is. */
+function fit(): [number, number] {
+  if (shown === undefined) return [0, 0];
+  const { drawn, mine } = shown;
+  const z = db.data.zoom;
+  // The room under the overview map stays the same size at any zoom.
+  const width = (drawn.width - MAP_W) * z + MAP_W, height = (drawn.height - MAP_H) * z + MAP_H;
+  sheet.SetScale(z);
+  canvas.SetSize(width, height);
+  view.UpdateScrollChildRect();
+  header.draw(drawn.columns.map((c) => ({ ...c, x: c.x * z, width: c.width * z })), mine, width);
+  overview.draw(drawn.dots.map((d) => ({ ...d, x: d.x * z, y: d.y * z })), width, height);
+  yours = (drawn.columns.find((c) => c.band === mine)?.x ?? 0) * z;
+  return [width, height];
+}
+
+/** Zooms the tree, keeping what is under the cursor where it is; returns the new zoom. */
+export function zoom(by: number): number {
+  const from = db.data.zoom;
+  const to = math.max(ZOOM_MIN, math.min(ZOOM_MAX, from * by));
+  if (to === from) return to;
+  const [cx, cy] = GetCursorPosition();
+  const scale = num(view.GetEffectiveScale()) || 1;
+  const u = cx / scale - num(view.GetLeft()), v = num(view.GetTop()) - cy / scale;
+  const x = (num(view.GetHorizontalScroll()) + u) * (to / from) - u;
+  const y = (num(view.GetVerticalScroll()) + v) * (to / from) - v;
+  db.data.zoom = to;
+  const [width, height] = fit();
+  const right = math.max(0, width - num(view.GetWidth()));
+  across.SetMinMaxValues(0, right);
+  across.SetValue(math.max(0, math.min(x, right)));
+  view.SetVerticalScroll(math.max(0, math.min(y, height - num(view.GetHeight()))));
+  return to;
 }
 
 let yours = 0;

@@ -42,6 +42,16 @@
         "@forever/kit": "workspace:*",
       },
     },
+    "addons/quest-book": {
+      "name": "@addons/quest-book",
+      "version": "0.1.0",
+      "dependencies": {
+        "@forever/kit": "workspace:*",
+      },
+      "devDependencies": {
+        "@forever/testing": "workspace:*",
+      },
+    },
     "addons/quest-xp": {
       "name": "@addons/quest-xp",
       "version": "0.1.0",
@@ -112,6 +122,8 @@
     "@addons/feral-assist": ["@addons/feral-assist@workspace:addons/feral-assist"],
 
     "@addons/hello-forever": ["@addons/hello-forever@workspace:addons/hello-forever"],
+
+    "@addons/quest-book": ["@addons/quest-book@workspace:addons/quest-book"],
 
     "@addons/quest-xp": ["@addons/quest-xp@workspace:addons/quest-xp"],
 

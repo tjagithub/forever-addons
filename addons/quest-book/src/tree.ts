@@ -101,7 +101,7 @@ export class Tree {
     if (t === undefined) {
       const btn = button(undefined, this.canvas).size(COL * 2, BAR_H).done();
       btn.SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD");
-      texture(btn, "BACKGROUND").fill().color(0.25, 0.2, 0.12, 0.55);
+      texture(btn, "BACKGROUND").fill().color(0.22, 0.14, 0.08, 0.85);
       const progress = texture(btn, "ARTWORK").point("BOTTOMLEFT").color(0.35, 0.8, 0.35, 0.9).done();
       const fold = texture(btn, "ARTWORK").size(14, 14).point("LEFT", 4, 0).done();
       t = { btn, fold, progress, label: text(btn, "OVERLAY", "GameFontNormal").justify("LEFT").done() };
