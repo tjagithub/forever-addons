@@ -5,10 +5,16 @@ import { type Dot, MAP_H, MAP_W } from "./overview";
 import type { Quests, Status } from "./graph";
 
 export const NODE_W = 180, NODE_H = 34;
-const GAP_X = 44, GAP_Y = 6, LANE_GAP = 16, TITLE_H = 18;
+const GAP_X = 44, GAP_Y = 6, LANE_GAP = 16, TITLE_H = 24, BAR_H = 20;
 const COL = NODE_W + GAP_X, STUB = 90;
-const DOT = 12, TEXT_X = 18, STEPS = 14;
-const ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask";
+const ICON = 16, TEXT_X = 30, STEPS = 14;
+const ICONS: Record<Status, string> = {
+  done: "Interface\\RaidFrame\\ReadyCheck-Ready",
+  ready: "Interface\\GossipFrame\\ActiveQuestIcon",
+  active: "Interface\\GossipFrame\\IncompleteQuestIcon",
+  open: "Interface\\GossipFrame\\AvailableQuestIcon",
+  locked: "Interface\\GossipFrame\\AvailableQuestIcon",
+};
 
 export const COLOURS: Record<Status, [number, number, number]> = {
   done: [0.2, 0.55, 0.2],
@@ -27,10 +33,11 @@ export interface Source {
   click(this: void, id: number): void;
 }
 
-interface Node { btn: Button; ring: Texture; dot: Texture; title: FontString; sub: FontString }
+interface Node { btn: Button; edge: Texture; stripe: Texture; icon: Texture; title: FontString; sub: FontString }
+interface Title { btn: Button; label: FontString; fold: Texture; progress: Texture }
 
-/** A link leaves at x, y after the label, runs to its column's edge, then curves to the child's dot. */
-interface Spot { x: number; y: number; edge: number; left: number }
+/** A link curves from a card's right side, at x and y, to the left side of its child's. */
+interface Spot { x: number; y: number; left: number }
 
 export interface Drawn { columns: Column[]; dots: Dot[]; width: number; height: number }
 
@@ -38,7 +45,8 @@ export interface Drawn { columns: Column[]; dots: Dot[]; width: number; height: 
 export class Tree {
   private nodes: Node[] = [];
   private lines: Line[] = [];
-  private titles: { btn: Button; label: FontString }[] = [];
+  private titles: Title[] = [];
+  private bands: Texture[] = [];
   private used = 0;
   private drawn = 0;
   private named = 0;
@@ -84,20 +92,32 @@ export class Tree {
     // Room to scroll the last quests out from under the overview map.
     const width = x + MAP_W, height = y + MAP_H;
     this.canvas.SetSize(width, height);
+    backdrop(this.canvas, this.bands, cols, mine, height);
     return { columns: cols, dots, width, height };
   }
 
   private title(lane: Lane, finished: boolean, x: number, y: number, click: (this: void) => void): void {
     let t = this.titles[this.named];
     if (t === undefined) {
-      const btn = button(undefined, this.canvas).size(COL * 2, TITLE_H).done();
-      t = { btn, label: text(btn, "OVERLAY", "GameFontNormal").point("LEFT").justify("LEFT").done() };
+      const btn = button(undefined, this.canvas).size(COL * 2, BAR_H).done();
+      btn.SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD");
+      texture(btn, "BACKGROUND").fill().color(0.25, 0.2, 0.12, 0.55);
+      const progress = texture(btn, "ARTWORK").point("BOTTOMLEFT").color(0.35, 0.8, 0.35, 0.9).done();
+      const fold = texture(btn, "ARTWORK").size(14, 14).point("LEFT", 4, 0).done();
+      t = { btn, fold, progress, label: text(btn, "OVERLAY", "GameFontNormal").justify("LEFT").done() };
       this.grab(btn);
     }
     this.titles[this.named++] = t;
     const levels = lane.from === lane.to ? tostring(lane.from) : lane.from + "-" + lane.to;
     const name = finished ? "|cff55bb55" + lane.title + "|r" : lane.title;
     t.label.SetText(string.format("%s  |cff999999levels %s, %d/%d|r", name, levels, lane.done, lane.cells.length));
+    // Only finished rows fold away.
+    t.fold.SetShown(finished);
+    t.fold.SetTexture(this.unfolded[lane.key] ? "Interface\\Buttons\\UI-MinusButton-Up" : "Interface\\Buttons\\UI-PlusButton-Up");
+    t.label.ClearAllPoints();
+    t.label.SetPoint("LEFT", t.btn, "LEFT", finished ? 22 : 6, 0);
+    t.progress.SetSize(math.max(1, (lane.done / lane.cells.length) * COL * 2), 2);
+    t.progress.SetShown(lane.done > 0);
     t.btn.ClearAllPoints();
     t.btn.SetPoint("TOPLEFT", this.canvas, "TOPLEFT", x, -y);
     t.btn.SetScript("OnClick", finished ? click : undefined);
@@ -109,10 +129,13 @@ export class Tree {
     this.nodes[this.used++] = n;
     const state = src.status(id);
     const [r, g, b] = COLOURS[state];
-    // The brighter rim around a darker centre; locked dots stay hollow.
-    n.ring.SetColorTexture(math.min(1, r * 1.6), math.min(1, g * 1.6), math.min(1, b * 1.6), 1);
-    if (state === "locked") n.dot.SetColorTexture(0.08, 0.08, 0.08, 1);
-    else n.dot.SetColorTexture(r, g, b, 1);
+    const locked = state === "locked";
+    n.edge.SetColorTexture(r, g, b, locked ? 0.5 : 0.9);
+    n.stripe.SetColorTexture(math.min(1, r * 1.4), math.min(1, g * 1.4), math.min(1, b * 1.4), 1);
+    n.icon.SetTexture(ICONS[state]);
+    // A locked quest shows a greyed-out exclamation mark.
+    n.icon.SetDesaturated(locked);
+    n.btn.SetAlpha(locked ? 0.6 : 1);
     n.title.SetText(src.title(id));
     n.sub.SetText(src.sub(id));
     n.btn.ClearAllPoints();
@@ -120,29 +143,26 @@ export class Tree {
     n.btn.SetScript("OnEnter", () => src.hover(id, n.btn));
     n.btn.SetScript("OnClick", () => src.click(id));
     n.btn.Show();
-    const room = NODE_W - TEXT_X;
-    const wide = math.min(room, (readable(n.title.GetStringWidth(), room) as number | undefined) ?? room);
-    // Level with the dot, which sits beside the title.
-    return { x: x + TEXT_X + wide + 5, y: y + 10, edge: x + NODE_W, left: x };
+    return { x: x + NODE_W, y: y + NODE_H / 2, left: x };
   }
 
   private create(): Node {
     const btn = button(undefined, this.canvas).size(NODE_W, NODE_H).done();
     btn.SetScript("OnLeave", () => GameTooltip.Hide());
+    btn.SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD");
     this.grab(btn);
-    const ring = texture(btn, "ARTWORK").size(DOT, DOT).point("TOPLEFT", 0, -4).done();
-    const dot = texture(btn, "OVERLAY").size(DOT - 4, DOT - 4).point("TOPLEFT", 2, -6).done();
-    ring.SetMask(ROUND);
-    dot.SetMask(ROUND);
-    const title = text(btn, "OVERLAY", "GameFontHighlightSmall").point("TOPLEFT", TEXT_X, -4).size(NODE_W - TEXT_X, 12).justify("LEFT").done();
-    const sub = text(btn, "OVERLAY", "GameFontDisableSmall").point("BOTTOMLEFT", TEXT_X, 3).size(NODE_W - TEXT_X, 11).justify("LEFT").done();
-    return { btn, ring, dot, title, sub };
+    const edge = texture(btn, "BACKGROUND").fill().done();
+    texture(btn, "BORDER").size(NODE_W - 2, NODE_H - 2).point("TOPLEFT", 1, -1).color(0.09, 0.08, 0.07, 0.96);
+    const stripe = texture(btn, "ARTWORK").size(3, NODE_H - 2).point("TOPLEFT", 1, -1).done();
+    const icon = texture(btn, "ARTWORK").size(ICON, ICON).point("LEFT", 8, 0).done();
+    const title = text(btn, "OVERLAY", "GameFontHighlightSmall").point("TOPLEFT", TEXT_X, -5).size(NODE_W - TEXT_X - 4, 12).justify("LEFT").done();
+    const sub = text(btn, "OVERLAY", "GameFontDisableSmall").point("BOTTOMLEFT", TEXT_X, 4).size(NODE_W - TEXT_X - 4, 11).justify("LEFT").done();
+    return { btn, edge, stripe, icon, title, sub };
   }
 
   /** A cubic curve that leaves and arrives level, as d3's horizontal links do. */
   private link(from: Spot, to: Spot, done: boolean): void {
-    this.line(from.x, from.y, from.edge, from.y, done);
-    const x0 = from.edge, x1 = to.left, mid = (x0 + x1) / 2;
+    const x0 = from.x, x1 = to.left, mid = (x0 + x1) / 2;
     let px = x0, py = from.y;
     for (const i of $range(1, STEPS)) {
       const t = i / STEPS, u = 1 - t;
@@ -164,4 +184,21 @@ export class Tree {
     l.SetEndPoint("TOPLEFT", this.canvas, x1, -y1);
     l.Show();
   }
+}
+
+/** Shades the level columns behind the tree, yours in gold. */
+function backdrop(canvas: Frame, pool: Texture[], cols: Column[], mine: number, height: number): void {
+  for (const t of pool) t.Hide();
+  cols.forEach((c, i) => {
+    const t = pool[i] ?? texture(canvas, "BACKGROUND").done();
+    pool[i] = t;
+    // Under the links, which share this layer.
+    t.SetDrawLayer("BACKGROUND", -8);
+    if (c.band === mine) t.SetColorTexture(1, 0.75, 0.1, 0.09);
+    else t.SetColorTexture(1, 1, 1, i % 2 === 0 ? 0.04 : 0.015);
+    t.SetSize(c.width - 4, height);
+    t.ClearAllPoints();
+    t.SetPoint("TOPLEFT", canvas, "TOPLEFT", c.x - 2, 0);
+    t.Show();
+  });
 }

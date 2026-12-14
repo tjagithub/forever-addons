@@ -18,7 +18,8 @@ export class Overview {
     this.box = frame(undefined, root).size(MAP_W, MAP_H).done();
     this.box.SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -4, 4);
     this.box.SetFrameLevel(num(view.GetFrameLevel()) + 20);
-    texture(this.box, "BACKGROUND").fill().color(0, 0, 0, 0.8);
+    texture(this.box, "BACKGROUND").fill().color(0.6, 0.5, 0.25, 0.9);
+    texture(this.box, "BORDER").size(MAP_W - 2, MAP_H - 2).point("TOPLEFT", 1, -1).color(0, 0, 0, 0.9);
     this.here = texture(this.box, "OVERLAY").color(1, 1, 1, 0.2).done();
     this.box.EnableMouse(true);
     const follow = () => {

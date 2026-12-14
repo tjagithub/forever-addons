@@ -66,13 +66,17 @@ grab(view);
 const tree = new Tree(canvas, grab);
 const overview = new Overview(root, view, (x) => across.SetValue(x));
 
+texture(view, "BACKGROUND").fill().color(0, 0, 0, 0.35);
+
 const note = text(root, "OVERLAY", "GameFontHighlightSmall").point("BOTTOMLEFT", 14, 14).done();
-const HELP = "Drag or scroll to move. Click a quest for a waypoint.";
+const key = (icon: string, label: string) => "|TInterface\\" + icon + ":12|t " + label + "   ";
+const HELP = key("GossipFrame\\AvailableQuestIcon", "available") + key("GossipFrame\\IncompleteQuestIcon", "in log") +
+  key("GossipFrame\\ActiveQuestIcon", "hand in") + key("RaidFrame\\ReadyCheck-Ready", "done") + "Click a quest for a waypoint.";
 
 const index = newIndex();
 let zones: Zone[] | undefined;
 let chosen: string | undefined;
-const rows: Button[] = [], labels: FontString[] = [];
+const rows: Button[] = [], labels: FontString[] = [], bars: Texture[] = [];
 
 const progress = {
   done: (id: number) => C_QuestLog.IsQuestFlaggedCompleted(id),
@@ -133,6 +137,7 @@ function row(i: number): Button {
   if (r === undefined) {
     r = rows[i] = button(undefined, list).size(LIST_W - 30, ROW_H).point("TOPLEFT", 0, -i * ROW_H).done();
     labels[i] = text(r, "OVERLAY", "GameFontHighlightSmall").point("LEFT", 2, 0).size(LIST_W - 34, ROW_H).justify("LEFT").done();
+    bars[i] = texture(r, "BACKGROUND").point("TOPLEFT", 0, -1).done();
     r.SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD");
   }
   return r;
@@ -150,6 +155,11 @@ function render(): void {
     for (const id of z.ids) if (progress.done(id)) done++;
     const r = row(i);
     labels[i].SetText(string.format("%s%s|r  %d/%d", z.name === chosen ? "|cffffd100" : "", z.name, done, z.ids.length));
+    const here = z.name === chosen;
+    // The zone on show is filled gold; the others fill as far as you are through them.
+    bars[i].SetColorTexture(here ? 0.8 : 0.25, here ? 0.6 : 0.5, here ? 0.1 : 0.25, here ? 0.5 : 0.35);
+    bars[i].SetSize(here ? LIST_W - 30 : math.max(1, (done / math.max(1, z.ids.length)) * (LIST_W - 30)), ROW_H - 2);
+    bars[i].SetShown(here || done > 0);
     r.SetScript("OnClick", () => {
       chosen = z.name;
       view.SetVerticalScroll(0);
