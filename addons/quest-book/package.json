@@ -1,0 +1,25 @@
+{
+  "name": "@addons/quest-book",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "bun ../../packages/build/src/cli.ts build addons/quest-book",
+    "test": "bun ../../packages/build/src/cli.ts test test/*.test.ts"
+  },
+  "dependencies": {
+    "@forever/kit": "workspace:*"
+  },
+  "devDependencies": {
+    "@forever/testing": "workspace:*"
+  },
+  "wow": {
+    "name": "QuestBook",
+    "title": "Quest Book",
+    "notes": "Every quest by zone, with quest chains drawn as trees. Needs QuestieDB.",
+    "savedVariables": [
+      "QuestBookDB"
+    ]
+  }
+}

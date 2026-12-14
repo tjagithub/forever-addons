@@ -1,0 +1,239 @@
+import { minimapButton } from "@forever/kit/minimap";
+import { readable } from "@forever/kit/secret";
+import { store } from "@forever/kit/store";
+import { button, frame, panel, text, texture } from "@forever/kit/ui";
+import { bandOf, board } from "./board";
+import { panner } from "./drag";
+import { chains, type Quest, status, type Status } from "./graph";
+import { Header } from "./header";
+import { hubs } from "./hubs";
+import { keyOf, merge } from "./merge";
+import { needs } from "./needs";
+import { Overview } from "./overview";
+import { type Lib, library, newIndex, step } from "./questie";
+import { type Source, Tree } from "./tree";
+import { byZone, pinNpc, type Zone, zoneName } from "./zones";
+
+const LIST_W = 200, ROW_H = 18, PER_FRAME = 300, PAN = 60;
+const LABEL: Record<Status, string> = { done: "Done", ready: "Ready to hand in", active: "In your log", open: "Available", locked: "Locked" };
+
+const db = store("QuestBookDB", { window: { point: "CENTER", x: 0, y: 0, width: 860, height: 520 }, minimap: { angle: 240, hide: false } });
+const win = panel("QuestBookFrame", "Quest Book", 560, 300);
+const root = win.root;
+db.ready((d) => win.bind(d.window));
+
+const [listScroll, list] = win.scroll();
+listScroll.SetPoint("TOPLEFT", 10, -30);
+listScroll.SetPoint("BOTTOMLEFT", 10, 34);
+listScroll.SetWidth(LIST_W - 28);
+
+const view = CreateFrame("ScrollFrame", undefined, root, "UIPanelScrollFrameTemplate");
+view.SetPoint("TOPLEFT", LIST_W + 8, -50);
+view.SetPoint("BOTTOMRIGHT", -30, 52);
+const canvas = frame(undefined, view).size(10, 10).done();
+view.SetScrollChild(canvas);
+view.EnableMouseWheel(true);
+
+const header = new Header(root);
+header.view.SetPoint("TOPLEFT", LIST_W + 8, -30);
+header.view.SetPoint("BOTTOMRIGHT", root, "TOPRIGHT", -30, -48);
+view.HookScript("OnHorizontalScroll", (_self: ScrollFrame, offset: number) => header.view.SetHorizontalScroll(offset));
+
+// The scroll frame template only brings a vertical bar.
+const across = CreateFrame("Slider", undefined, root);
+across.SetOrientation("HORIZONTAL");
+across.SetPoint("BOTTOMLEFT", LIST_W + 8, 32);
+across.SetPoint("BOTTOMRIGHT", -30, 32);
+across.SetHeight(16);
+texture(across, "BACKGROUND").fill().color(0, 0, 0, 0.5);
+across.SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal");
+across.SetMinMaxValues(0, 0);
+across.SetValue(0);
+across.SetScript("OnValueChanged", (_self: Slider, value: number) => view.SetHorizontalScroll(value));
+view.HookScript("OnScrollRangeChanged", (_self: ScrollFrame, range: number) => {
+  const max = readable(range, 0) ?? 0;
+  across.SetMinMaxValues(0, max);
+  across.SetShown(max > 0);
+});
+const pan = (at: MaybeSecret<number>, max: MaybeSecret<number>, by: number) =>
+  math.max(0, math.min((readable(at, 0) as number) + by, readable(max, 0) as number));
+view.SetScript("OnMouseWheel", (_self: ScrollFrame, delta: number) => {
+  if (IsShiftKeyDown()) across.SetValue(pan(view.GetHorizontalScroll(), view.GetHorizontalScrollRange(), -delta * PAN));
+  else view.SetVerticalScroll(pan(view.GetVerticalScroll(), view.GetVerticalScrollRange(), -delta * PAN));
+});
+const grab = panner(view, (x) => across.SetValue(x));
+grab(view);
+const tree = new Tree(canvas, grab);
+const overview = new Overview(root, view, (x) => across.SetValue(x));
+
+const note = text(root, "OVERLAY", "GameFontHighlightSmall").point("BOTTOMLEFT", 14, 14).done();
+const HELP = "Drag or scroll to move. Click a quest for a waypoint.";
+
+const index = newIndex();
+let zones: Zone[] | undefined;
+let chosen: string | undefined;
+const rows: Button[] = [], labels: FontString[] = [];
+
+const progress = {
+  done: (id: number) => C_QuestLog.IsQuestFlaggedCompleted(id),
+  onQuest: (id: number) => C_QuestLog.IsOnQuest(id),
+  complete: (id: number) => C_QuestLog.IsComplete(id) === true,
+  level: 1,
+};
+
+function source(lib: Lib, members: Record<number, number[] | undefined>): Source {
+  const quests = index.quests;
+  const state = (id: number) => status(quests[id]!, quests, progress);
+  const title = (id: number) => {
+    const name = lib.Quest.name(id) ?? "?";
+    const ids = members[id];
+    if (ids === undefined) return name;
+    const family = keyOf(name);
+    return family === name ? string.format("%s (x%d)", name, ids.length) : string.format("%s %d professions", family, ids.length);
+  };
+  const names = (ids: number[]) => ids.filter((id) => quests[id] !== undefined).map((id) => lib.Quest.name(id) ?? "?");
+  const npcs = (q: Quest): number[] => {
+    const ends = state(q.id) === "ready" || state(q.id) === "active";
+    return ((ends ? lib.Quest.finishedBy(q.id) : lib.Quest.startedBy(q.id))?.[0] as number[] | undefined) ?? [];
+  };
+  return {
+    quests,
+    title,
+    sub: (id) => {
+      const q = quests[id]!;
+      const zone = zoneName(q.zone);
+      return string.format("[%d] %s%s", q.level, LABEL[state(id)], zone === chosen ? "" : " - " + zone);
+    },
+    status: state,
+    hover: (id, owner) => {
+      const q = quests[id]!;
+      GameTooltip.SetOwner(owner, "ANCHOR_RIGHT");
+      GameTooltip.SetText(lib.Quest.name(id) ?? "?", 1, 1, 1, 1);
+      GameTooltip.AddLine(string.format("Level %d, from level %d. %s.", q.level, q.minLevel, LABEL[state(id)]), 1, 0.82, 0);
+      const npc = npcs(q)[0];
+      const who = npc === undefined ? undefined : lib.Npc.name(npc);
+      if (who !== undefined) GameTooltip.AddLine((state(id) === "active" || state(id) === "ready" ? "Hand in: " : "From: ") + who, 1, 1, 1);
+      for (const other of members[id] ?? [])
+        GameTooltip.AddLine(string.format("%s - %s", lib.Quest.name(other) ?? "?", LABEL[state(other)]), 0.7, 0.7, 0.7);
+      for (const line of needs(lib, id, (item) => C_Item.GetItemCount(item, true))) GameTooltip.AddLine(line, 0.6, 0.85, 1, true);
+      for (const n of names(q.all)) GameTooltip.AddLine("Needs: " + n, 0.8, 0.8, 0.8, true);
+      const any = names(q.any);
+      if (any.length > 0) GameTooltip.AddLine((any.length > 1 ? "Needs one of: " : "Needs: ") + any.join(", "), 0.8, 0.8, 0.8, true);
+      GameTooltip.Show();
+    },
+    click: (id) => {
+      const who = pinNpc(lib, npcs(quests[id]!));
+      note.SetText(who === undefined ? "No map location known for that quest." : "Waypoint set on " + who + ".");
+    },
+  };
+}
+
+function row(i: number): Button {
+  let r = rows[i];
+  if (r === undefined) {
+    r = rows[i] = button(undefined, list).size(LIST_W - 30, ROW_H).point("TOPLEFT", 0, -i * ROW_H).done();
+    labels[i] = text(r, "OVERLAY", "GameFontHighlightSmall").point("LEFT", 2, 0).size(LIST_W - 34, ROW_H).justify("LEFT").done();
+    r.SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD");
+  }
+  return r;
+}
+
+function render(): void {
+  const lib = library();
+  if (lib === undefined || zones === undefined) return;
+  progress.level = UnitLevel("player");
+  let zone = zones[0];
+  for (let i = 0; i < zones.length; i++) {
+    const z = zones[i];
+    if (z.name === chosen) zone = z;
+    let done = 0;
+    for (const id of z.ids) if (progress.done(id)) done++;
+    const r = row(i);
+    labels[i].SetText(string.format("%s%s|r  %d/%d", z.name === chosen ? "|cffffd100" : "", z.name, done, z.ids.length));
+    r.SetScript("OnClick", () => {
+      chosen = z.name;
+      view.SetVerticalScroll(0);
+      across.SetValue(0);
+      render();
+      seek();
+    });
+    r.Show();
+  }
+  list.SetHeight(math.max(1, zones.length * ROW_H));
+  if (zone === undefined) return;
+  const merged = merge(zone.chains, (id) => lib.Quest.name(id) ?? "?", (id) => status(index.quests[id]!, index.quests, progress));
+  const src = source(lib, merged.members);
+  const laid = board(merged.chains, index.quests, { name: src.title, done: progress.done, hub: hubs(lib) });
+  const mine = bandOf(progress.level);
+  const drawn = tree.draw(laid, src, mine, render);
+  header.draw(drawn.columns, mine, drawn.width);
+  overview.draw(drawn.dots, drawn.width, drawn.height);
+  yours = drawn.columns.find((c) => c.band === mine)?.x ?? 0;
+}
+
+let yours = 0;
+/** Brings your level range into view, once the new size has reached the scroll bar. */
+function seek(): void {
+  C_Timer.After(0.05, () => across.SetValue(math.max(0, yours - 4)));
+}
+
+function load(): void {
+  const lib = library();
+  if (lib === undefined) {
+    note.SetText("Quest Book needs the QuestieDB addon, installed and enabled.");
+    return;
+  }
+  const [, , race] = UnitRace("player");
+  const [, , cls] = UnitClass("player");
+  root.SetScript("OnUpdate", () => {
+    if (!step(lib, index, readable(race, 0) as number, readable(cls, 0) as number, PER_FRAME)) {
+      note.SetText(string.format("Reading quests... %d%%", math.floor((index.at / index.total) * 100)));
+      return;
+    }
+    root.SetScript("OnUpdate", undefined);
+    table.sort(index.ids);
+    zones = byZone(index.quests, chains(index.quests, index.ids));
+    const here = GetRealZoneText();
+    chosen = zones.some((z) => z.name === here) ? here : zones[0]?.name;
+    note.SetText(HELP);
+    render();
+    seek();
+  });
+}
+
+export function toggle(): void {
+  if (root.IsShown()) return root.Hide();
+  root.Show();
+  if (zones === undefined) load();
+  else render();
+}
+
+let icon: Button | undefined;
+db.ready((d) => {
+  icon = minimapButton({
+    name: "QuestBookMinimapButton",
+    icon: "Interface\\Icons\\INV_Misc_Book_09",
+    title: "Quest Book",
+    lines: () => ["Click to open the quest book.", "Drag to move this button."],
+    click: toggle,
+    state: d.minimap,
+  });
+});
+
+/** Shows or hides the minimap button, and remembers the choice. */
+export function toggleMinimap(): boolean {
+  db.data.minimap.hide = !db.data.minimap.hide;
+  icon?.SetShown(!db.data.minimap.hide);
+  return !db.data.minimap.hide;
+}
+
+let pending = false;
+/** Redraws an open book shortly after the quest log settles. */
+export function changed(): void {
+  if (pending || !root.IsShown() || zones === undefined) return;
+  pending = true;
+  C_Timer.After(0.5, () => {
+    pending = false;
+    if (root.IsShown()) render();
+  });
+}

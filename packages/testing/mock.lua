@@ -36,6 +36,7 @@ function Methods.UnregisterEvent(self, event) self.__events[event] = nil end
 function Methods.IsEventRegistered(self, event) return self.__events[event] ~= nil end
 function Methods.CreateFontString(self, name) return widget("FontString", name, self) end
 function Methods.CreateTexture(self, name) return widget("Texture", name, self) end
+function Methods.CreateLine(self, name) return widget("Line", name, self) end
 function Methods.Show(self) self.__shown = true end
 function Methods.Hide(self) self.__shown = false end
 function Methods.SetShown(self, shown) self.__shown = not not shown end
