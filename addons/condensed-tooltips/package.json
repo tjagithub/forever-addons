@@ -5,15 +5,19 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "build": "bun ../../packages/build/src/cli.ts build addons/condensed-tooltips"
+    "build": "bun ../../packages/build/src/cli.ts build addons/condensed-tooltips",
+    "test": "bun ../../packages/build/src/cli.ts test test/*.test.ts"
   },
   "dependencies": {
     "@forever/kit": "workspace:*"
   },
+  "devDependencies": {
+    "@forever/testing": "workspace:*"
+  },
   "wow": {
     "name": "CondensedTooltips",
     "title": "Condensed Tooltips",
-    "notes": "Packs quality, bind, unique and slot lines into icons on the item name line.",
+    "notes": "Packs quality, bind, unique and slot lines into icons on the item name line, and shows what stats are worth.",
     "savedVariables": [
       "CondensedTooltipsDB"
     ],

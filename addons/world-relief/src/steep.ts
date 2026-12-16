@@ -1,4 +1,4 @@
-import { CLIMB, CLIMB_MASK_CHARS } from "./climb-data";
+import { CLIMB, CLIMB_COMMON, CLIMB_GAPS, CLIMB_MASK_CHARS } from "./climb-data";
 import { digit, SUB } from "./terrain";
 
 // Bit of each step direction in a point's mask, indexed [dy + 1][dx + 1]: north is 1, then clockwise to north-west 128.
@@ -28,7 +28,10 @@ function pointMask(cont: number, gx: number, gy: number): number {
         t[i++] = c * 90 + digit[string.byte(s, p + 1)];
         p += 2;
       } else {
-        i += c - CLIMB_MASK_CHARS + 1;
+        const r = c - CLIMB_MASK_CHARS - CLIMB_COMMON.length;
+        if (r < 0) t[i++] = CLIMB_COMMON[c - CLIMB_MASK_CHARS];
+        else if (r < CLIMB_GAPS) i += r + 1;
+        else for (let n = r - CLIMB_GAPS; n >= 0; n--) t[i++] = 255;
         p++;
       }
     }

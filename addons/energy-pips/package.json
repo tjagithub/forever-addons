@@ -1,0 +1,25 @@
+{
+  "name": "@addons/energy-pips",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "bun ../../packages/build/src/cli.ts build addons/energy-pips",
+    "test": "bun ../../packages/build/src/cli.ts test test/*.test.ts"
+  },
+  "dependencies": {
+    "@forever/kit": "workspace:*"
+  },
+  "devDependencies": {
+    "@forever/testing": "workspace:*"
+  },
+  "wow": {
+    "name": "EnergyPips",
+    "title": "Energy Pips",
+    "notes": "Energy as pips of 5, with the one filling up pulsing.",
+    "savedVariables": [
+      "EnergyPipsDB"
+    ]
+  }
+}

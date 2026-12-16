@@ -1,5 +1,7 @@
 import { continentZones, mapToWorld } from "../map";
 
+export { decorateTitles } from "./titles";
+
 /** A world position: continent, north, west. */
 export interface QuestSpot { cont: number; north: number; west: number }
 

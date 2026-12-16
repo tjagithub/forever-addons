@@ -67,10 +67,32 @@ Common ones are grouped by subject, "All settings" and search reach every settin
 
 The button at the top of the list picks who judges the gear: Upgrade Scout, GearQuest Forever or item level. GearQuest is offered when installed. Upgrade Scout also needs `UpgradeScoutNS = ns` added under the first line of code in your installed copy's `Core.lua`, and an update of that addon removes it. A star marks a zone in the sidebar, and a quest in the tree and its small map, that rewards an upgrade.
 
+## Condensed Tooltips
+
+Packs the quality, bind, unique and slot lines of item tooltips into icons, and writes what Strength, Agility, Stamina and Intellect are worth to your character after each. `/ctt stats` turns that off.
+
+## Energy Pips
+
+Shows energy as a row of pips of 5, in blocks of 20, with the pip that is filling up pulsing. Combo points sit on the target's nameplate, or above the energy bar when it has none. Drag it to move it; `/pips` hides or shows it.
+
+## World Relief boats
+
+With ship ports shown, boats move on the World Relief map once their timing is known. Ride a route for half a minute and its boat appears; a second ride a few hours later corrects the loop time. Nothing is shared between players, and a server restart puts a boat out until you ride it again.
+
 ## World Relief data
 
 World Relief's `src/*-data.ts` files are generated from game files and are not committed.
-Extract the inputs each `addons/world-relief/tools/*.ts` header lists, then run `bun run --cwd addons/world-relief data <extract dir> <OpenMap addon dir>`.
+Extract the inputs each `addons/world-relief/tools/*.ts` header lists, then run `bun run --cwd addons/world-relief data <extract dir> <OpenMap addon dir> <navbake dir>`.
+Step masks come from a TrinityCore navmesh bake (see `packages/travel/tools/walk/mask.cpp`).
+
+## Status
+
+Development is paused. Not finished or not tried in game:
+
+- World Relief step masks and the trench exit: built and tested offline, never walked in game.
+- World Relief boats: timings are learned from rides, so each route needs a first ride.
+- Spawn Info: new, lightly tested.
+- Walk/straight route ratio is 1.43, so walking times are rough.
 
 ## Writing lean Lua through TypeScript
 

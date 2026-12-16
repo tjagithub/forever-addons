@@ -1,4 +1,4 @@
-import { minimapButton } from "@forever/kit/minimap";
+import { compartment } from "@forever/kit/compartment";
 import { readable } from "@forever/kit/secret";
 import { store } from "@forever/kit/store";
 import { button, panel, text, texture } from "@forever/kit/ui";
@@ -17,7 +17,6 @@ const db = store("JukeboxDB", {
   favourites: {} as Record<number, boolean | undefined>,
   window: { point: "CENTER", x: 0, y: 0, width: 560, height: 420 },
   mini: { point: "TOP", x: 0, y: -120 },
-  minimap: { angle: 200, hide: false },
 });
 const win = panel("JukeboxFrame", "Jukebox", 460, 260);
 const root = win.root;
@@ -185,21 +184,9 @@ export function toggle(): void {
   refresh();
 }
 
-let icon: Button | undefined;
-db.ready((d) => {
-  icon = minimapButton({
-    name: "JukeboxMinimapButton",
-    icon: "Interface\\Icons\\INV_Misc_Drum_01",
-    title: "Jukebox",
-    lines: () => [player.current?.title ?? "Nothing playing", "Click to open. Right-click to play or stop."],
-    click: (btn) => (btn === "RightButton" ? toggleMusic() : toggle()),
-    state: d.minimap,
-  });
+compartment({
+  icon: "Interface\\Icons\\INV_Misc_Drum_01",
+  title: "Jukebox",
+  lines: () => [player.current?.title ?? "Nothing playing", "Click to open. Right-click to play or stop."],
+  click: (btn) => (btn === "RightButton" ? toggleMusic() : toggle()),
 });
-
-/** Shows or hides the minimap button, and remembers the choice. */
-export function toggleMinimap(): boolean {
-  db.data.minimap.hide = !db.data.minimap.hide;
-  icon?.SetShown(!db.data.minimap.hide);
-  return !db.data.minimap.hide;
-}

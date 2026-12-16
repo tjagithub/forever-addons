@@ -3,7 +3,7 @@ import { slash } from "@forever/kit/slash";
 import { db } from "./config";
 import { pctLabel, printTrip, settings } from "./trip";
 import { boarded } from "./guide";
-import { moved, questLogChanged, setMinPct, stop, toggle, toggleMinimap, turnedIn } from "./window";
+import { moved, questLogChanged, setMinPct, stop, toggle, turnedIn } from "./window";
 
 const say = (msg: string) => print("|cff66ccffTime to Go|r: " + msg);
 
@@ -43,5 +43,4 @@ slash("TIMETOGO", "/ttg", "/timetogo", "/tir")
     stop();
     say("route ended.");
   })
-  .on("minimap", () => say(toggleMinimap() ? "minimap button shown." : "minimap button hidden; /ttg minimap brings it back."))
   .fallback(toggle);

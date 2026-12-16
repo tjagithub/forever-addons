@@ -1,4 +1,4 @@
-import { minimapButton } from "@forever/kit/minimap";
+import { compartment } from "@forever/kit/compartment";
 import { readable } from "@forever/kit/secret";
 import { button, frame, panel, text, texture } from "@forever/kit/ui";
 import { Bar, type Counts } from "./bar";
@@ -265,24 +265,12 @@ export function toggle(): void {
   else render();
 }
 
-let icon: Button | undefined;
-db.ready((d) => {
-  icon = minimapButton({
-    name: "QuestBookMinimapButton",
-    icon: "Interface\\Icons\\INV_Misc_Book_09",
-    title: "Quest Book",
-    lines: () => ["Click to open the quest book.", "Drag to move this button."],
-    click: toggle,
-    state: d.minimap,
-  });
+compartment({
+  icon: "Interface\\Icons\\INV_Misc_Book_09",
+  title: "Quest Book",
+  lines: () => ["Click to open the quest book."],
+  click: toggle,
 });
-
-/** Shows or hides the minimap button, and remembers the choice. */
-export function toggleMinimap(): boolean {
-  db.data.minimap.hide = !db.data.minimap.hide;
-  icon?.SetShown(!db.data.minimap.hide);
-  return !db.data.minimap.hide;
-}
 
 let pending = false;
 /** Redraws an open book shortly after the quest log settles. */

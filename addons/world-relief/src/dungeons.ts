@@ -9,6 +9,7 @@ export interface Entrance {
   atlas: string;
   /** Texture used when the atlas is missing; the skull by default. */
   icon?: string;
+  size?: number;
 }
 
 let cache: Record<number, Entrance[]> = {};

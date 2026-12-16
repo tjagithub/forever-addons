@@ -1,5 +1,5 @@
 // Walking yards between points on a TrinityCore navmesh: Dijkstra over polygons, then a string-pulled corridor.
-// Build: c++ -O2 -std=c++20 -I <Detour/Include> walk.cpp <libDetour.a> -o walk
+// Build: c++ -O2 -std=c++20 -I <Detour/Include> walk.cpp <libDetour.a> -o walk (mmap.h sits beside it)
 #include <algorithm>
 #include <DetourCommon.h>
 #include <DetourNavMesh.h>
@@ -7,8 +7,6 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
-#include <filesystem>
-#include <fstream>
 #include <iostream>
 #include <queue>
 #include <sstream>
@@ -16,10 +14,8 @@
 #include <string>
 #include <vector>
 
-namespace fs = std::filesystem;
+#include "mmap.h"
 
-struct MeshHeader { uint32_t magic, version; dtNavMeshParams params; uint32_t offmesh; };
-struct TileHeader { uint32_t magic, dtVersion, mmapVersion, size; char liquids, pad[3]; };
 struct Point { std::string id; float pos[3]; dtPolyRef ref = 0; float snap = -1; };
 // Elevators and the like: two landings joined by a ride of fixed seconds, both ways.
 struct Link { Point end[2]; float secs; };
@@ -35,27 +31,6 @@ constexpr bool DOWNHILL = true;
 // Route choice only: run 7 yd/s against swim 4.72; yards are reported apart so speeds apply later.
 constexpr float SWIM = 1.5f;
 
-static dtNavMesh* load(const fs::path& dir, int map) {
-  char name[32];
-  std::snprintf(name, sizeof name, "%04d.mmap", map);
-  std::ifstream in(dir / name, std::ios::binary);
-  MeshHeader h{};
-  if (!in.read(reinterpret_cast<char*>(&h), sizeof h)) return nullptr;
-  auto* nav = dtAllocNavMesh();
-  if (dtStatusFailed(nav->init(&h.params))) return nullptr;
-  std::snprintf(name, sizeof name, "%04d_", map);
-  for (auto& e : fs::directory_iterator(dir)) {
-    auto f = e.path().filename().string();
-    if (f.rfind(name, 0) != 0 || e.path().extension() != ".mmtile") continue;
-    std::ifstream t(e.path(), std::ios::binary);
-    TileHeader th{};
-    t.read(reinterpret_cast<char*>(&th), sizeof th);
-    auto* data = static_cast<unsigned char*>(dtAlloc(th.size, DT_ALLOC_PERM));
-    t.read(reinterpret_cast<char*>(data), th.size);
-    if (dtStatusFailed(nav->addTile(data, th.size, DT_TILE_FREE_DATA, 0, nullptr))) std::cerr << "bad tile " << f << "\n";
-  }
-  return nav;
-}
 
 // Dense polygon indices: base[tile] + poly.
 struct Graph {

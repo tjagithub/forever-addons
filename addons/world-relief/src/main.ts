@@ -1,4 +1,6 @@
+import { compartment } from "@forever/kit/compartment";
 import { slash } from "@forever/kit/slash";
+import { boatsTick, listen } from "./boats";
 import { events } from "@forever/kit/events";
 import { cam } from "./camera";
 import { clamp, db } from "./config";
@@ -35,6 +37,7 @@ root.SetScript("OnUpdate", (_self, elapsed) => {
     if (trackGroup() && change === Change.None) change = Change.Markers;
   }
   if (questsTick(elapsed, cam.cont) && change === Change.None) change = Change.Markers;
+  if (boatsTick(elapsed) && change === Change.None) change = Change.Markers;
   if (trackCorpse(elapsed)) change = Change.Mesh;
   const routed = routeTick(elapsed);
   if (routed > change) change = routed;
@@ -47,6 +50,9 @@ events.on("USER_WAYPOINT_UPDATED", () => {
   invalidate();
 });
 for (const name of ["QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "QUESTLINE_UPDATE", "PLAYER_LEVEL_UP"] as const) events.on(name, questsChanged);
+
+// Rides are learned with the map closed too.
+C_Timer.NewTicker(1, listen);
 
 events.once("PLAYER_LOGIN", () => {
   cam.yaw = db.data.yaw;
@@ -70,6 +76,13 @@ function toggle(): void {
     root.Show();
   }
 }
+
+compartment({
+  icon: "Interface\\Icons\\INV_Misc_Map02",
+  title: "World Relief",
+  lines: () => ["Click to show or hide the map. Right-click for options."],
+  click: (btn) => (btn === "RightButton" ? openOptions() : toggle()),
+});
 
 function setNumber(key: "exag" | "detail" | "alpha", arg: string, scale = 1): void {
   const n = tonumber(arg);

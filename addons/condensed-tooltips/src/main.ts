@@ -2,6 +2,7 @@ import { events } from "@forever/kit/events";
 import { slash } from "@forever/kit/slash";
 import { db, iconMarkup, type Kind, SIZE, tex } from "./config";
 import { openOptions, registerOptions } from "./options";
+import { annotate } from "./stats";
 
 const SLOT: Partial<Record<string, string>> = {
   INVTYPE_HEAD: "Head", INVTYPE_NECK: "Neck", INVTYPE_SHOULDER: "Shoulder",
@@ -115,6 +116,7 @@ function condense(this: void, tt: GameTooltip, data?: ItemData): void {
   let bind: Kind | undefined, slotRight: string | undefined;
   const kept: Line[] = [];
   for (const i of $range(1, tt.NumLines())) {
+    let worth: string | undefined;
     const L = tt.GetLeftLine(i), R = tt.GetRightLine(i);
     const lt = L.GetText(), rt = R.IsShown() ? R.GetText() : undefined;
     // A secret line can be neither compared nor copied: leave the tooltip as it is.
@@ -127,10 +129,11 @@ function condense(this: void, tt: GameTooltip, data?: ItemData): void {
       else if (lt === qualityDesc) drop = true;
       else if (!slotFound && lt === slotText) [slotFound, slotRight, drop] = [true, rt, true];
       else if (moneyLines.has(L)) drop = true;
+      else if (db.data.stats) worth = annotate(lt);
     }
     dbg(i, drop ? "DROP" : "keep", lt, rt);
-    if (drop) changed = true;
-    else kept.push({ left: lt ?? " ", right: rt, lc: L.GetTextColor() as never, rc: R.GetTextColor() as never, first: i === first });
+    if (drop || worth) changed = true;
+    if (!drop) kept.push({ left: worth ?? lt ?? " ", right: rt, lc: L.GetTextColor() as never, rc: R.GetTextColor() as never, first: i === first });
   }
 
   const icons: string[] = [];
@@ -185,6 +188,10 @@ slash("CONDENSEDTOOLTIPS", "/ctt")
   .on("debug", () => {
     debug = !debug;
     print("Condensed Tooltips debug: " + state(debug));
+  })
+  .on("stats", () => {
+    db.data.stats = !db.data.stats;
+    print("Condensed Tooltips stat worth: " + state(db.data.stats));
   })
   .on("status", () => {
     const [, , , build] = GetBuildInfo();

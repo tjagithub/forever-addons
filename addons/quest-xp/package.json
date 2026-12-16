@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "build": "bun ../../packages/build/src/cli.ts build addons/quest-xp"
+    "build": "bun ../../packages/build/src/cli.ts build addons/quest-xp",
+    "test": "bun ../../packages/build/src/cli.ts test test/*.test.ts"
   },
   "dependencies": {
     "@forever/kit": "workspace:*"
@@ -17,5 +18,8 @@
     "savedVariables": [
       "QuestXPDB"
     ]
+  },
+  "devDependencies": {
+    "@forever/testing": "workspace:*"
   }
 }

@@ -9,7 +9,7 @@ export const settings: { speed?: number } = {};
 
 export interface Quest { id: number; title: string; pct: number }
 export interface Stop { place: Place; quests: Quest[]; legs: Hop[]; secs: number; pct: number }
-export interface Trip { g: Graph; stops: Stop[]; lost: Quest[]; skipped: Quest[]; speed: number; horde: boolean }
+export interface Trip { g: Graph; stops: Stop[]; lost: Quest[]; skipped: Quest[]; speed: number; walk: string; horde: boolean }
 
 /** "3.2%" below 10, "14%" above. */
 export const pctLabel = (p: number) => (p < 10 ? string.format("%.1f%%", p) : string.format("%d%%", math.floor(p + 0.5)));
@@ -31,10 +31,30 @@ function knownNodes(): Record<number, boolean> | undefined {
 /** Aquatic Form swims half as fast again. */
 const AQUATIC_FORM = 1066;
 
-function groundSpeed(): number {
-  if (settings.speed !== undefined) return settings.speed;
-  const [, run] = GetUnitSpeed("player");
-  return issecretvalue(run) || !(run > RUN_SPEED) ? RUN_SPEED : run;
+/** Druid forms that outrun a walk, best first. Speed buffs don't stack; the largest one counts. */
+const FORMS: [needs: number[], mult: number, name: string][] = [
+  [[783], 1.4, "Travel Form"],
+  [[768, 24866], 1.3, "Cat Form"], // Feline Swiftness rank 2, then rank 1
+  [[768, 17002], 1.15, "Cat Form"],
+];
+
+const knowsAll = (ids: number[]) => {
+  for (const id of ids) if (!C_SpellBook.IsSpellKnown(id)) return false;
+  return true;
+};
+
+/** Yards a second on foot and what to call it: the best form known, or a mount when you're on one. */
+function groundSpeed(): [number, string] {
+  if (settings.speed !== undefined) return [settings.speed, "Walk"];
+  let speed = RUN_SPEED, how = "Walk";
+  for (const [needs, mult, name] of FORMS)
+    if (knowsAll(needs)) {
+      [speed, how] = [RUN_SPEED * mult, name];
+      break;
+    }
+  const [, now] = GetUnitSpeed("player");
+  if (IsMounted() && !issecretvalue(now) && now > speed) [speed, how] = [now, "Ride"];
+  return [speed, how];
 }
 
 /** The completed quests as one string, to tell when the plan is stale. */
@@ -50,9 +70,9 @@ export function where(p: Place): string {
   return zone === undefined ? p.name : formatCoords(zone, u, v);
 }
 
-export function hopText(g: Graph, h: Hop): string {
-  const to = g.places[h.to].name;
-  return h.kind === "walk" ? "Walk" : h.kind === "fly" ? "Fly to " + to : h.kind === "port" ? "Teleport: " + to : "Boat: " + to;
+export function hopText(t: Trip, h: Hop): string {
+  const to = t.g.places[h.to].name;
+  return h.kind === "walk" ? t.walk : h.kind === "fly" ? "Fly to " + to : h.kind === "port" ? "Teleport: " + to : "Boat: " + to;
 }
 
 /** The quickest round of completed quests from where the player stands, or why there is none. */
@@ -84,14 +104,14 @@ export function planTrip(skip?: Record<number, boolean>): Trip | string {
       groups[s].push(q);
     }
   }
-  const speed = groundSpeed();
+  const [speed, walk] = groundSpeed();
   const p = plan(g, start, stops, speed);
   const ordered = p.order.map((s, n): Stop => {
     let pct = 0;
     for (const q of groups[s]) pct += q.pct;
     return { place: g.places[stops[s]], quests: groups[s], legs: p.legs[n], secs: p.secs[n], pct };
   });
-  return { g, stops: ordered, lost, skipped, speed, horde: faction === "Horde" };
+  return { g, stops: ordered, lost, skipped, speed, walk, horde: faction === "Horde" };
 }
 
 /** The plan as chat lines. */
@@ -106,12 +126,12 @@ export function printTrip(say: (msg: string) => void): void {
     count += s.quests.length;
     pct += s.pct;
   }
-  say(string.format("%d quests at %d stops for %s of a level, about %s (ground speed %.1f yd/s).", count, t.stops.length, pctLabel(pct), clock(total), t.speed));
+  say(string.format("%d quests at %d stops for %s of a level, about %s (%s at %.1f yd/s).", count, t.stops.length, pctLabel(pct), clock(total), t.walk, t.speed));
   t.stops.forEach((s, n) => {
     const titles = s.quests.map((q) => q.title).join(", ");
     if (s.secs === math.huge) return print(string.format("%d. %s: can't get there", n + 1, titles));
     print(string.format("%d. %s: %s  (+%s, %s XP)", n + 1, where(s.place), titles, clock(s.secs), pctLabel(s.pct)));
-    if (s.legs.length > 1 || s.legs[0]?.kind !== "walk") print("     " + s.legs.map((h) => hopText(t.g, h) + " " + clock(h.secs)).join(", "));
+    if (s.legs.length > 1 || s.legs[0]?.kind !== "walk") print("     " + s.legs.map((h) => hopText(t, h) + " " + clock(h.secs)).join(", "));
   });
   if (t.lost.length > 0) say("no location for: " + names(t.lost));
   if (t.skipped.length > 0) say(string.format("skipped under %s: %s", pctLabel(db.data.minPct), names(t.skipped)));

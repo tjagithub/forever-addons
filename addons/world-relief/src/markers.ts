@@ -1,4 +1,5 @@
 import { texture } from "@forever/kit/ui";
+import { boats } from "./boats";
 import { cam, project, shown, zScale } from "./camera";
 import { corpse } from "./corpse";
 import { park, setSlot, standingSlot } from "./depth";
@@ -217,7 +218,7 @@ function gate(i: number): Texture {
 /** Dungeon entrance and port icons; placed from index n on, returning the next free index. */
 function placeEntrances(n: number): number {
   let used = 0;
-  const lists = [db.data.dungeons ? entrances(cam.cont) : [], db.data.ports ? ports(cam.cont) : []];
+  const lists = [db.data.dungeons ? entrances(cam.cont) : [], db.data.ports ? ports(cam.cont) : [], db.data.ports ? boats(cam.cont) : []];
   for (const list of lists) {
     for (const e of list) {
       const [x, y, ok] = screen(e.x, e.y);
@@ -225,7 +226,7 @@ function placeEntrances(n: number): number {
       const t = gate(used++);
       if (C_Texture.GetAtlasInfo(e.atlas) !== undefined) t.SetAtlas(e.atlas, false);
       else t.SetTexture(e.icon ?? SKULL);
-      t.SetSize(GATE, GATE);
+      t.SetSize(e.size ?? GATE, e.size ?? GATE);
       t.ClearAllPoints();
       t.SetPoint("CENTER", canvas, "BOTTOMLEFT", x, y);
       t.Show();

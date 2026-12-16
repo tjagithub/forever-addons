@@ -1,4 +1,4 @@
-import { minimapButton } from "@forever/kit/minimap";
+import { compartment } from "@forever/kit/compartment";
 import { readable } from "@forever/kit/secret";
 import { bar, button, panel, text, texture } from "@forever/kit/ui";
 import type { Place } from "@forever/travel";
@@ -85,7 +85,7 @@ function render(): void {
     SetPortraitTexture(you.icon, "player");
     you.icon.SetTexCoord(0, 1, 0, 1);
     you.title.SetText("You are here");
-    you.sub.SetText(string.format("%d stops, ground speed %.1f yd/s", stops.length, t.speed));
+    you.sub.SetText(string.format("%d stops, %s at %.1f yd/s", stops.length, t.walk, t.speed));
     you.time.SetText("");
     you.btn.SetScript("OnEnter", undefined);
     you.btn.SetScript("OnClick", undefined);
@@ -97,10 +97,10 @@ function render(): void {
       const mount = t!.horde ? "Interface\\Icons\\Ability_Mount_Wyvern_01" : "Interface\\Icons\\Ability_Mount_Gryphon_01";
       const file = h.kind === "walk" ? "Interface\\Icons\\Ability_Rogue_Sprint" : h.kind === "port" ? "Interface\\Icons\\Spell_Arcane_TeleportMoonglade" : mount;
       art(b.icon, "flightmasterferry", h.kind === "boat" ? undefined : file);
-      b.title.SetText(hopText(t!.g, h));
+      b.title.SetText(hopText(t!, h));
       b.time.SetText(clock(h.secs));
       const to = t!.g.places[h.to];
-      b.btn.SetScript("OnEnter", () => tip(b.btn, hopText(t!.g, h), [where(to), "Click to set a waypoint."]));
+      b.btn.SetScript("OnEnter", () => tip(b.btn, hopText(t!, h), [where(to), "Click to set a waypoint."]));
       b.btn.SetScript("OnClick", () => pin(to));
     }
     tops[i] = -y - GAP;
@@ -208,24 +208,12 @@ export function toggle(): void {
   refresh();
 }
 
-let icon: Button | undefined;
-db.ready((d) => {
-  icon = minimapButton({
-    name: "TimeToGoMinimapButton",
-    icon: "Interface\\Icons\\INV_Misc_Map_01",
-    title: "Time to Go",
-    lines: () => ["Click to plan your hand-ins.", "Drag to move this button."],
-    click: toggle,
-    state: d.minimap,
-  });
+compartment({
+  icon: "Interface\\Icons\\INV_Misc_Map_01",
+  title: "Time to Go",
+  lines: () => ["Click to plan your hand-ins."],
+  click: toggle,
 });
-
-/** Shows or hides the minimap button, and remembers the choice. */
-export function toggleMinimap(): boolean {
-  db.data.minimap.hide = !db.data.minimap.hide;
-  icon?.SetShown(!db.data.minimap.hide);
-  return !db.data.minimap.hide;
-}
 
 let pending = false;
 /** Re-plans shortly after the quest log settles, if the set of completed quests changed. */
