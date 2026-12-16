@@ -27,7 +27,7 @@ export const ICON: Record<Kind, string> = {
 /** A picked game icon (file ID or path), or false to hide that kind. */
 export type Pick = string | number | false;
 
-export const db = store("CondensedTooltipsDB", { enabled: true, icons: {} as Partial<Record<Kind, Pick>> });
+export const db = store("CondensedTooltipsDB", { enabled: true, stats: true, icons: {} as Partial<Record<Kind, Pick>> });
 
 export const tex = (path: string | number) => string.format("|T%s:%d|t", path, SIZE);
 

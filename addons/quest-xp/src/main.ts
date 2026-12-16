@@ -1,6 +1,7 @@
 import { events } from "@forever/kit/events";
 import { slash } from "@forever/kit/slash";
 import { hookBars, setTotals as paintBars } from "./bar";
+import { hookXPChat } from "./chat";
 import { hookQuestLog, setTotals as showInLog } from "./questlog";
 import { active, learn, levelText, pctText, project, totals } from "./xp";
 
@@ -12,6 +13,7 @@ function refresh(this: void): void {
 
 hookBars();
 hookQuestLog();
+hookXPChat();
 
 events
   .on("PLAYER_ENTERING_WORLD", () => {
