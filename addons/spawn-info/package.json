@@ -1,0 +1,28 @@
+{
+  "name": "@addons/spawn-info",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "bun ../../packages/build/src/cli.ts build addons/spawn-info",
+    "data": "bun tools/bake.ts",
+    "drops": "bun tools/drops.ts",
+    "threat": "bun tools/threat.ts",
+    "test": "bun ../../packages/build/src/cli.ts test test/*.test.ts"
+  },
+  "dependencies": {
+    "@forever/kit": "workspace:*"
+  },
+  "devDependencies": {
+    "@forever/testing": "workspace:*"
+  },
+  "wow": {
+    "name": "SpawnInfo",
+    "title": "Spawn Info",
+    "notes": "Shows respawn times, shared spawn points and quest drop chances on tooltips.",
+    "savedVariables": [
+      "SpawnInfoDB"
+    ]
+  }
+}
