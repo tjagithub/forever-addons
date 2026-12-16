@@ -20,6 +20,9 @@
       "dependencies": {
         "@forever/kit": "workspace:*",
       },
+      "devDependencies": {
+        "@forever/testing": "workspace:*",
+      },
     },
     "addons/dev-errors": {
       "name": "@addons/dev-errors",
@@ -30,6 +33,16 @@
     },
     "addons/emotes": {
       "name": "@addons/emotes",
+      "version": "0.1.0",
+      "dependencies": {
+        "@forever/kit": "workspace:*",
+      },
+      "devDependencies": {
+        "@forever/testing": "workspace:*",
+      },
+    },
+    "addons/energy-pips": {
+      "name": "@addons/energy-pips",
       "version": "0.1.0",
       "dependencies": {
         "@forever/kit": "workspace:*",
@@ -78,12 +91,25 @@
       "dependencies": {
         "@forever/kit": "workspace:*",
       },
+      "devDependencies": {
+        "@forever/testing": "workspace:*",
+      },
     },
     "addons/rotation-probe": {
       "name": "@addons/rotation-probe",
       "version": "0.1.0",
       "dependencies": {
         "@forever/kit": "workspace:*",
+      },
+    },
+    "addons/spawn-info": {
+      "name": "@addons/spawn-info",
+      "version": "0.1.0",
+      "dependencies": {
+        "@forever/kit": "workspace:*",
+      },
+      "devDependencies": {
+        "@forever/testing": "workspace:*",
       },
     },
     "addons/time-to-go": {
@@ -112,6 +138,9 @@
       "version": "0.1.0",
       "dependencies": {
         "@forever/kit": "workspace:*",
+      },
+      "devDependencies": {
+        "@forever/testing": "workspace:*",
       },
     },
     "packages/build": {
@@ -151,6 +180,8 @@
 
     "@addons/emotes": ["@addons/emotes@workspace:addons/emotes"],
 
+    "@addons/energy-pips": ["@addons/energy-pips@workspace:addons/energy-pips"],
+
     "@addons/feral-assist": ["@addons/feral-assist@workspace:addons/feral-assist"],
 
     "@addons/hello-forever": ["@addons/hello-forever@workspace:addons/hello-forever"],
@@ -162,6 +193,8 @@
     "@addons/quest-xp": ["@addons/quest-xp@workspace:addons/quest-xp"],
 
     "@addons/rotation-probe": ["@addons/rotation-probe@workspace:addons/rotation-probe"],
+
+    "@addons/spawn-info": ["@addons/spawn-info@workspace:addons/spawn-info"],
 
     "@addons/time-to-go": ["@addons/time-to-go@workspace:addons/time-to-go"],
 

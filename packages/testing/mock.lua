@@ -37,12 +37,15 @@ function Methods.IsEventRegistered(self, event) return self.__events[event] ~= n
 function Methods.CreateFontString(self, name) return widget("FontString", name, self) end
 function Methods.CreateTexture(self, name) return widget("Texture", name, self) end
 function Methods.CreateLine(self, name) return widget("Line", name, self) end
+function Methods.CreateAnimationGroup(self) return widget("AnimationGroup", nil, self) end
+function Methods.CreateAnimation(self) return widget("Animation", nil, self) end
 function Methods.Show(self) self.__shown = true end
 function Methods.Hide(self) self.__shown = false end
 function Methods.SetShown(self, shown) self.__shown = not not shown end
 function Methods.IsShown(self) return self.__shown end
 function Methods.GetName(self) return self.__name end
 function Methods.GetParent(self) return self.__parent end
+function Methods.SetParent(self, parent) self.__parent = parent end
 
 UIParent = widget("Frame", "UIParent")
 SlashCmdList = {}
