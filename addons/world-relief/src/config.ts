@@ -13,6 +13,7 @@ export const DEFAULTS = {
   quests: true,
   dungeons: true,
   ports: true,
+  sailings: {} as Record<number, { phase: number; at: number; period: number }>,
   route: true,
   trees: true,
   buildings: true,

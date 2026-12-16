@@ -6,7 +6,7 @@ import { subFromWorld } from "./terrain";
 const ATLAS = "flightmasterferry";
 const cache: Record<number, Entrance[]> = {};
 
-function portName(i: number): string {
+export function portName(i: number): string {
   const p = PORTS[i];
   if (p.name !== "") return p.name;
   const [zone] = worldToMap(p.cont, p.north, p.west);

@@ -45,12 +45,15 @@ function questieMap(): { questIdFrames?: LuaTable<number, LuaTable<string, strin
   return _G["QuestieLoader"]?._modules?.QuestieMap;
 }
 
+// Hook only what never yields: a hooked function can't, and Questie's UnloadQuestFrames does, mid-unload.
+
 /** Redraws whenever Questie redraws its icons, if Questie is loaded. */
 export function hookQuestie(): void {
   const map = questieMap();
   if (map === undefined || map.questIdFrames === undefined) return;
   hooksecurefunc(map, "DrawWorldIcon", questsChanged);
-  hooksecurefunc(map, "UnloadQuestFrames", questsChanged);
+  const pool = _G["QuestieLoader"]?._modules?.QuestieFramePool;
+  if (pool?.UnloadFrame !== undefined) hooksecurefunc(pool, "UnloadFrame", questsChanged);
 }
 
 // Questie works out every quest you can pick up from QuestieDB and draws a "!" at each giver; the game's own
